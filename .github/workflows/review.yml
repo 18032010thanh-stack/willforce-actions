@@ -1,0 +1,71 @@
+name: Review
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        type: choice
+        options: [study, preview]
+        required: true
+permissions: {}
+jobs:
+  review:
+    if: github.actor == github.repository_owner
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install task dependencies
+        env:
+          TASK: ${{ inputs.task }}
+        run: |
+          pip install -q cryptography numpy==1.26.4 opencv-python-headless==4.10.0.84 scipy pillow
+          if [ "$TASK" = study ]; then pip install -q av; else pip install -q bpy==4.3.0 imageio-ffmpeg; fi
+      - name: Download inputs
+        env:
+          BUNDLE: ${{ secrets.BUNDLE }}
+          REFS: ${{ inputs.task == 'study' && secrets.REFS || '[]' }}
+        run: |
+          python - <<'PY'
+          import os,json,urllib.request as u,zipfile
+          def get(url,path):
+              try: u.urlretrieve(url,path)
+              except Exception as e:raise SystemExit('Input fetch failed: '+str(getattr(e,'code','network')))
+          get(os.environ['BUNDLE'],'code.zip')
+          zipfile.ZipFile('code.zip').extractall()
+          os.mkdir('sources')
+          for url in json.loads(os.environ['REFS']):
+              import urllib.parse as p
+              name=p.parse_qs(p.urlparse(url).query).get('rscd',[''])[0]
+              import re
+              tag=next((s for s in ['qN9EN3MzjOc','8Wo-dgwme3w','vS8BYQWDlJM','AYezsLmT9Js'] if s in name),'')
+              if not tag:raise SystemExit('Input missing label')
+              get(url,'sources/'+tag+'.mp4')
+          PY
+      - name: Execute and seal outputs
+        env:
+          TASK: ${{ inputs.task }}
+          DELIVERY: ${{ secrets.DELIVERY }}
+        run: |
+          python - <<'PY'
+          import os,subprocess,shutil,base64
+          from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+          key=base64.b64decode(os.environ.pop('DELIVERY'))
+          task=os.environ['TASK']
+          r=subprocess.run(['python','-u',task+'.py'],stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+          if r.returncode:
+              os.makedirs(task,exist_ok=True)
+              open(task+'/error.log','wb').write(r.stdout[-5000:])
+          src=shutil.make_archive('results','zip',task)
+          iv=os.urandom(12)
+          open('delivery.bin','wb').write(iv+AESGCM(key).encrypt(iv,open(src,'rb').read(),None))
+          print('Task exit:',r.returncode)
+          raise SystemExit(r.returncode)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sealed
+          path: delivery.bin
+          retention-days: 3
