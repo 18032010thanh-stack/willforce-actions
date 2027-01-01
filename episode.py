@@ -116,6 +116,7 @@ def smash(d,i):
     if u:
         for r in range(10,0,-1):ball(d,v(862,1255-314*u),r*42,(21+7*(10-r),18+5*(10-r),11+2*(10-r)))
         ball(d,v(862,1255-314*u),105,G)
+        d.rectangle((0,390,wall-1,1349),'#020202')
         for j,c in enumerate(['#473522','#211d17','#101010']):
             poly(d,[v(wall,1350)]+[v(wall+x,1090+68*j+65*sin(x*.014+j*2)) for x in range(0,601,15)]+[v(1300,1350)],c)
     for j in range(9):
@@ -168,7 +169,7 @@ def pair(i,j):
     h,b,p=lift(pulse(i,9,58,101))
     h.facing=1-2*j;h.origin=v(540-h.facing*gap,1350)
     return h,b*v(h.facing,1),h.world(p/h.scale)
-def fire(d,h,b,p,i,on):
+def fire(d,h,b,p,i,on,small=False):
     s=h.scale;n=v(-b[1],b[0])
     if on:
         for r,c in [(81,'#171209'),(59,'#38260d'),(38,'#79521f')]:
@@ -178,29 +179,27 @@ def fire(d,h,b,p,i,on):
     poly(d,[p+s*(a*b+k*n) for a,k in [(-33,-8),(-33,8),(0,17),(0,-17)]],W)
     ball(d,h.hand(),10*s,W)
     if on:
+        if small:ball(d,p-v(0,22*s),30*s,G)
         for r,c in [(17,G),(9,'#fff2be')]:
             q=p-v(0,r*.65*s)
             ball(d,q,r*s,c)
             poly(d,[q-r*s*v(1,0),q+s*v(4*sin(i*.29),-r*2),q+s*v(9*sin(i*.35),-r*(3+.4*sin(.41*i))),q+r*s*v(1,0)],c)
 def crowd(d,i):
-    if i<84:
-        floor(d,1350)
-        for j in range(2):fire(d,*pair(i,j),i,j==0 or i>=58)
-        return
-    for j in range(7):
-        y=1260-335*j
-        d.rectangle((-2400,y,3500,1450),'#101010')
-        d.line((-2400,y,3500,y),'#555555',4)
-    for j in reversed(range(7)):
-        for k in range(-9,10):
-            if abs(k)<2 and j<2:continue
-            t=i-99-j*9-abs(k)*5
+    for j in reversed(range(5)):
+        for k in range(-6,7):
+            t=i-96-j*11-abs(k)*7
             h,b,p=lift(1-E((t+12)/19),1.18)
             h.facing=1 if k<=0 else -1
-            h.origin=v(540+k*267+(j%2)*68,1260-335*j)
-            fire(d,h,b*v(h.facing,1),h.world(p/h.scale),i+k+j,t>=0)
-    floor(d,1350,-2300,3500)
-    for j in range(2):fire(d,*pair(i,j),i,j==0 or i>=58)
+            h.origin=v(540+k*386+(j%2)*66,949-512*j)
+            fire(d,h,b*v(h.facing,1),h.world(p/h.scale),i+k+j,t>=0,True)
+    for j in range(5):
+        y=949-512*j
+        d.line((-2400,y,3500,y),'#444444',4)
+@cache(1)
+def shade():
+    a=Image.new('L',(1,1920))
+    a.putdata([int(255*E((y-421)/191)) for y in range(1920)])
+    return a.resize((1080,1920))
 def image(k,i):
     im=sky(1).copy();d=ImageDraw.Draw(im)
     if k==0:light(d,i)
@@ -208,8 +207,16 @@ def image(k,i):
     elif k==2:smash(d,i)
     elif k==3:days(d,i)
     else:
-        t=E((i-83)/101);z=1.29-1.09*t
-        crowd(View(d,z,540-z*540,1400-z*1350-22*t),i)
+        t=E((i-83)/101);z=1.19-.98*t
+        view=View(d,z,540-z*540,1400-z*1350-92*t)
+        if i>83:
+            crowd(view,i)
+            alpha=E((i-83)/37)
+            mask=shade() if alpha==1 else shade().point([round(x*alpha) for x in range(256)])
+            im=Image.composite(im,sky(1),mask)
+            d=ImageDraw.Draw(im);view.d=d
+        floor(view,1350,-2300,3500)
+        for j in range(2):fire(view,*pair(i,j),i,j==0 or i>=58)
         title(d,'ONE FLAME' if i<58 else 'PASS IT ON' if i<165 else 'ONE FLAME. MANY LIGHTS.')
     n=bounds[k+1]-bounds[k]
     fade=min(1,(i+1)/[1,14,14,14,8][k],(n-i-(k!=4))/[10,15,13,15,14][k])
@@ -241,4 +248,6 @@ def qa():
         check(a);check(c)
         assert abs(hypot(*(p-a.hand()))-97*a.scale)<1e-6
         assert q[0]-p[0]>=28-1e-5 and (abs(q[0]-p[0]-28)<1e-5)==(i==58)
-        check(lift(1-E(i/19),1.18)[0])
+        h,b,p=lift(1-E(i/19),1.18)
+        check(h)
+        assert p[0]+21<386-70 and -p[1]+65<512
