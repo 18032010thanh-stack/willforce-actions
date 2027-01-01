@@ -1,0 +1,39 @@
+name: Classic • Full HD • 1014 frames
+on:
+  push:
+    branches: [render/classic-5-scenes]
+permissions:
+  contents: write
+jobs:
+  export:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+      - name: Match visually reviewed revision
+        run: |
+          test "$(git rev-parse HEAD^)" = 0ab0d760363f973afa1d052c0ed6c33db49a4cf2
+          git diff --exit-code HEAD^ HEAD -- '*.py' '*.flac'
+          git ls-remote --exit-code origin refs/heads/motion-0ab0d760363f973afa1d052c0ed6c33db49a4cf2
+      - name: Install dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg python3-pil python3-numpy fonts-dejavu-core
+      - name: Validate rigs and audio then encode
+        run: /usr/bin/python3 film.py master && mv Full-HD.mp4 Classic-5-Scenes.mp4
+      - name: Decode and verify video before publication
+        run: |
+          ffmpeg -v error -xerror -i Classic-5-Scenes.mp4 -f null -
+          python3 - <<'PY'
+          import json,subprocess
+          v,a=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-of','json','Classic-5-Scenes.mp4']))['streams']
+          assert (v['width'],v['height'],v['nb_frames'],v['r_frame_rate'])==(1080,1920,'1014','30/1')
+          assert abs(float(a['duration'])-33.8)<.002
+          PY
+      - name: Publish direct MP4
+        run: |
+          git switch --orphan video-classic-5-scenes
+          git add Classic-5-Scenes.mp4
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m 'Full five scene film'
+          git push origin HEAD:refs/heads/video-classic-5-scenes
