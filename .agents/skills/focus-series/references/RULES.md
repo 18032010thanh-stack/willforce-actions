@@ -10,6 +10,8 @@
 
 ## Kể chuyện
 
+Bắt buộc viết kế hoạch theo [CAMERA.md](CAMERA.md) trước khi dựng. Mỗi cảnh có hai lớp nghĩa. Khán giả thấy hành động trước, rồi hiểu lại hành động khi góc nhìn thay đổi. Quy mô phải có mốc so sánh và tác dụng cảm xúc. Dành cú hé lộ mạnh nhất cho cảnh 5. Khi kiểm tra, đối chiếu cả hình ảnh và thời điểm hé lộ với kế hoạch.
+
 Mỗi tập có 5 ẩn dụ khác nhau về động lực, tập trung, kỷ luật, kiên trì hoặc lựa chọn. Phải hiểu được khi tắt tiếng. Bắt đầu nhanh, tránh khoảng chờ thừa. Mỗi cảnh có hành động, kết quả, điều người xem nhận ra. Dùng tương phản như EP01 và cú hé lộ như EP02. Cài dấu hiệu sớm, che thông tin có chủ đích, dùng camera lùi, đổi lớp sâu, ánh sáng, hạt bụi hoặc nhấn một hai khung va chạm khi có ích. Giữ đủ lâu để đọc kết quả. Cảnh cuối có sức nặng nhất. Không lặp lại cùng một việc năm lần hay thay tên rồi xuất lại EP02.
 
 Chữ trong video bằng tiếng Anh ngắn, dễ đọc, chừa vùng giao diện Shorts. Không để đạo cụ hay nhân vật che chữ. Khi được yêu cầu chuẩn bị đăng, viết tiêu đề có EP và #Shorts, mô tả, hashtag, chữ thumbnail và bình luận ghim bằng tiếng Anh. Không tự đăng.

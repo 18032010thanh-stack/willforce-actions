@@ -1,4 +1,4 @@
 interface:
   display_name: "Focus Series"
-  short_description: "Tiếp tục series người que theo bản EP02 đã duyệt"
-  default_prompt: "Dùng $focus-series làm tập kế tiếp theo chuẩn EP02, giữ nhạc, QA trên GitHub rồi đẩy bản thử 540p và dừng."
+  short_description: "Lập kế hoạch camera như EP03 v2, giữ chuẩn EP02"
+  default_prompt: "Dùng $focus-series viết và trình bày kế hoạch camera, ẩn ý, quy mô cho 5 cảnh và từng nhịp cao trào như EP03 v2 trước khi dựng tập kế tiếp theo chuẩn EP02, giữ nhạc, QA trên GitHub rồi đẩy bản thử 540p và dừng."
