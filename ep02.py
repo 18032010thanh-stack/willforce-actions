@@ -46,7 +46,7 @@ def actor(d,i,p,tilt,feet,arms,s=1,face=1,front=False):
             tube(d,pts,30*s,K);tube(d,pts,24*s,c)
         else:
             hand=arm
-            limb(d,P(a),P(hand),80*s,-side if front else 1,24*s,c)
+            limb(d,P(a),P(hand),80*s,side if front else 1,24*s,c)
         ball(d,P(hand),15*s,c)
     h=P(head)
     if not front:
@@ -66,11 +66,12 @@ def gait(z,grade=0):
         swing=cos(t*2*pi-0.18)
         a.append((.28-.61*swing,.92-.51*swing))
     return f,a,181-6*cos(4*pi*(z-.06))
-def walk(d,i,x,y,dist,s=1,grade=0,stop=0,raiseup=0):
+def walk(d,i,x,y,dist,s=1,grade=0,stop=0,raiseup=0,terrain=None):
     f,a,h=gait(dist/(212*s),grade)
-    h=mix(h,188-3*sin(i*.13),stop)-43*grade
+    h=mix(h,188-3*sin(i*.13),stop)-51*grade
     for j in range(2):
         f[j]=mix(f[j],v((2*j-1)*37,-grade*(2*j-1)*37),stop)+v(0,h)
+        if terrain:f[j][1]+=grade*f[j][0]+(terrain(x+s*f[j][0])-y)/s
         side=2*j-1
         a[j]=tuple(mix(mix(b,side*.22+.12*k,stop),side*(2.33+.35*k),raiseup) for k,b in enumerate(a[j]))
     actor(d,i,v(x,y-s*(h+14)),mix(.16+grade*.7,.03,stop),f,a,s)
@@ -143,12 +144,12 @@ def ladder(d,i):
     t=8*E((i-7)/157)
     off=54*t
     for x in [417,663]:tube(d,[(x,545),(x,1920)],17,'#696969')
-    for n in range(-12,12):
-        y=1210+off-108*n
+    for n in range(-14,23):
+        y=1210+off-54*n
         if y>560:tube(d,[(412,y),(668,y)],12,'#919191')
     for n in range(3):
         label(d,325,1210+off-216*n,str(2*n+1).zfill(2),'#898989',27,2)
-    p=v(540+18*sin(pi*t),1073+6*cos(pi*t*2))
+    p=v(540+18*sin(pi*t),1078+5*cos(pi*t*2))
     f=[];a=[]
     for j in range(2):
         side=2*j-1
@@ -157,8 +158,9 @@ def ladder(d,i):
             frac=phase%1
             u=E((frac-.5)*2)
             n=floor_int(phase)*2-(1-j if hand else j)+u*2
-            target=v(540+side*((99 if hand else 60)+18*sin(pi*u)),1210+off-54*n-(358 if hand else 17))
+            target=v(540+side*((89 if hand else 60)+18*sin(pi*u)),1210+off-54*n-(378 if hand else 17))
             (a if hand else f).append(target-p)
+            if frac<=.5:assert abs((1210+off-target[1]-(0 if hand else 17))/54-round((1210+off-target[1]-(0 if hand else 17))/54))<.0001
     actor(d,i,p,0,f,a,front=True)
 floor_int=lambda x:int(x//1)
 def peak(d,i):
@@ -173,7 +175,7 @@ def peak(d,i):
     d.line((0,Y(0),594,1135,899,1135,1080,1376),'#828282',3)
     flag(d,827,1135,i,390)
     x=89+565*(1-(1-min(1,i/152))**1.33)
-    walk(d,i,x,Y(x),x-89,.86,.36*(1-E((x-536)/100)),E((i-129)/24),E((i-156)/26))
+    walk(d,i,x,Y(x),x-89,.86,.36*(1-E((x-536)/100)),E((i-129)/24),E((i-156)/26),Y)
     if i>184:label(d,540,1560,'E V E R Y   S T E P   C O U N T S',W,29)
 def image(k,i):
     im=sky(1).copy()
@@ -183,7 +185,7 @@ def image(k,i):
     return im if fade==1 else im.point([int(x*fade) for x in range(256)]*3)
 def qa():
     assert int(subprocess.check_output(['ffprobe','-v','error','-show_entries','stream=duration_ts','-of','csv=p=0','full.flac']))==1014*1470
-    print('1014 frame states and soundtrack passed')
+    print('soundtrack duration passed')
 if __name__=='__main__':
     qa()
     if sys.argv[1]=='proof':
