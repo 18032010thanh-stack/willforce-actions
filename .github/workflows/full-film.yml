@@ -1,0 +1,39 @@
+name: Full film • verified 1014 frames
+on:
+  push:
+    branches: [render/full-hd-ik-v2]
+permissions:
+  contents: write
+jobs:
+  export:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+      - name: Match visually reviewed revision
+        run: |
+          test "$(git rev-parse HEAD^)" = 05bee2f5e0c0dd7577f06c4e0837d62a3b5a6243
+          git diff --exit-code HEAD^ HEAD -- '*.py' '*.flac'
+          git ls-remote --exit-code origin refs/heads/stills-05bee2f5e0c0dd7577f06c4e0837d62a3b5a6243
+      - name: Install dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg python3-pil python3-numpy fonts-dejavu-core
+      - name: Validate rigs and audio then encode
+        run: /usr/bin/python3 film.py master
+      - name: Decode and verify video before publication
+        run: |
+          ffmpeg -v error -xerror -i Full-HD.mp4 -f null -
+          python3 - <<'PY'
+          import json,subprocess
+          v,a=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-of','json','Full-HD.mp4']))['streams']
+          assert (v['width'],v['height'],v['nb_frames'],v['r_frame_rate'])==(1080,1920,'1014','30/1')
+          assert abs(float(a['duration'])-33.8)<.002
+          PY
+      - name: Publish direct MP4
+        run: |
+          git switch --orphan video-full-hd-ik
+          git add Full-HD.mp4
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m 'Full five scene film'
+          git push origin HEAD:refs/heads/video-full-hd-ik
