@@ -1,39 +1,31 @@
-name: What If Kit • 540p and PNG
+name: What If Kit • 12 retries • 540p
 on:
   push:
-    branches: [batch/kit-63006bd]
+    branches: [batch/kit-retry-12]
 permissions:
   contents: write
 jobs:
   render:
     name: ${{ matrix.id }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 350
     strategy:
       fail-fast: false
-      max-parallel: 20
+      max-parallel: 12
       matrix:
         include:
           - {"id": "cast-all", "op": "cast", "scene": "all", "times": ""}
-          - {"id": "video-blank", "op": "video", "scene": "blank", "times": ""}
           - {"id": "sheet-blank", "op": "sheet", "scene": "blank", "times": ""}
-          - {"id": "cast-blank", "op": "cast", "scene": "blank", "times": ""}
-          - {"id": "shot-blank-1", "op": "picture", "scene": "blank", "times": "0.8 2.4"}
-          - {"id": "video-kite", "op": "video", "scene": "kite", "times": ""}
           - {"id": "sheet-kite", "op": "sheet", "scene": "kite", "times": ""}
           - {"id": "cast-kite", "op": "cast", "scene": "kite", "times": ""}
           - {"id": "shot-kite-1", "op": "picture", "scene": "kite", "times": "0.9 2.6 4.35 6"}
           - {"id": "shot-kite-2", "op": "picture", "scene": "kite", "times": "7.9"}
           - {"id": "video-obstacle-course", "op": "video", "scene": "obstacle-course", "times": ""}
           - {"id": "sheet-obstacle-course", "op": "sheet", "scene": "obstacle-course", "times": ""}
-          - {"id": "cast-obstacle-course", "op": "cast", "scene": "obstacle-course", "times": ""}
           - {"id": "shot-obstacle-course-1", "op": "picture", "scene": "obstacle-course", "times": "1.13 4.26 7.3 10.62"}
           - {"id": "shot-obstacle-course-2", "op": "picture", "scene": "obstacle-course", "times": "14.34 17.65 20.44 22.23"}
           - {"id": "shot-obstacle-course-3", "op": "picture", "scene": "obstacle-course", "times": "24.01 25.66 27.52 28.94"}
           - {"id": "shot-obstacle-course-4", "op": "picture", "scene": "obstacle-course", "times": "30.22 31.55 32.65 34.68"}
-          - {"id": "video-gallery", "op": "video", "scene": "gallery", "times": ""}
-          - {"id": "sheet-gallery", "op": "sheet", "scene": "gallery", "times": ""}
-          - {"id": "shot-gallery-1", "op": "picture", "scene": "gallery", "times": "1 3 5 7"}
     env:
       TASK: ${{ matrix.id }}
       SCENE: ${{ matrix.scene }}
@@ -52,44 +44,34 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Prepare original kit
-        working-directory: kit
+      - name: Prepare separate runner
         run: |
-          npm install --no-audit --no-fund --package-lock=false
-          if [[ "$SCENE" == gallery ]]; then cp ../gallery.ts gallery.ts; fi
+          npm install --no-save --no-package-lock --no-audit --no-fund esbuild@0.25.12 three@0.170.0 puppeteer-core@24.31.0
+          echo "CHROME=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          google-chrome --version
           if [[ "$MODE" == video ]] && ! command -v ffprobe; then
             sudo apt-get update -qq
             sudo apt-get install -y ffmpeg
           fi
-      - name: Render with kit studio
-        working-directory: kit
+      - name: Render directly through original Stage and Cast
         run: |
           dest="$RUNNER_TEMP/output"
           mkdir -p "$dest"
-          cp LICENSE "$dest/"
-          case "$MODE" in
-            video)
-              npm run video -- "$SCENE" --fast --tabs=2 --skipcheck
-              cp "out/$SCENE/$SCENE preview.mp4" "$dest/film.mp4"
-              test "$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 "$dest/film.mp4")" = 960,540
-              ffmpeg -v error -xerror -i "$dest/film.mp4" -f null -
-              ;;
-            cast)
-              if [[ "$SCENE" == all ]]; then npm run cast -- --skipcheck; SCENE=cast; else npm run cast -- "$SCENE" --skipcheck; fi
-              cp "out/$SCENE/cast.png" "$dest/"
-              ;;
-            picture)
-              flags=()
-              if [[ "$SCENE" == gallery ]]; then flags+=(--plain); fi
-              npm run picture -- "$SCENE" $TIMES --skipcheck "${flags[@]}"
-              cp out/"$SCENE"/*.png "$dest/"
-              ;;
-            sheet)
-              npm run sheet -- "$SCENE" --skipcheck
-              cp "out/$SCENE/sheet.png" "$dest/"
-              ;;
-          esac
-          git diff --exit-code
+          cp kit/LICENSE "$dest/"
+          node retry.mjs
+          if [[ "$MODE" == video ]]; then
+            ffmpeg -v error -framerate 30 -i "$RUNNER_TEMP/frames/%05d.jpg" -an -c:v libx264 -pix_fmt yuv420p -crf 16 -movflags +faststart "$dest/film.mp4"
+            test "$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height,nb_frames -of csv=p=0 "$dest/film.mp4")" = 960,540,1080
+            ffmpeg -v error -xerror -i "$dest/film.mp4" -f null -
+          else
+            expected=1
+            if [[ "$MODE" == picture ]]; then
+              read -ra stamps <<< "$TIMES"
+              expected=$((2 * ${#stamps[@]}))
+            fi
+            test "$(find "$dest" -name '*.png' -size +100c | wc -l)" -eq "$expected"
+          fi
+          test -z "$(git -C kit status --porcelain)"
       - name: Publish direct links
         working-directory: ${{ runner.temp }}/output
         env:
