@@ -154,16 +154,19 @@ def basket(d,i):
             tube(d,[(x,702),(832+(x-832)*.65+a*17,759),(832+(x-832)*.64,808+15*pulse(i,173,177,184))],3,M)
     u=E((t+10)/10)-E((t-8)/14)
     b=pulse(t,-17,-10,1)
-    p=mix(v(463,868+48*b),v(458,657),u)
+    p=mix(v(463,868+48*b),v(458,690),u)
     hands=[p+v(-38,-6),p+v(-9,38)]
-    pose(d,i,282,1.52,.18+.78*b,.16-.08*u,hands)
+    pose(d,i,282,1.52,.18+.78*b,.16+.04*u,hands)
     if t>=0:
         end=[686,966,832][shots.index(j)]
         a=t/22
-        p=v(458+(end-458)*a,657+45*a-730*a*(1-a))
+        p=v(458+(end-458)*a,690+12*a-730*a*(1-a))
         if j==88 and t>18:
-            p=v(879-(t-18)*12,581+21*(t-18)+1.1*(t-18)**2)
-    if t<0 or t<36:
+            p=v(879-(t-18)*12,586+21*(t-18)+1.1*(t-18)**2)
+    if j!=149 and t>=34:
+        dt=t-34
+        p=v((810 if j==29 else 687)-dt*8,1297-18*dt+1.7*dt**2)
+    if t<36 or j!=149:
         ball(d,p,45,K);ball(d,p,42,'#dadada')
         for j2 in range(2):
             e=rot(i*.125+j2*pi/2)
@@ -197,10 +200,10 @@ def shadow(d,i):
             ball(d,hand,18*s,c)
         helmet(d,sh-v(0,44+17*f)*s,44*s,c)
 def chain(d,i):
-    cap(d,'ONE SMALL PUSH' if i<130 else 'START TODAY')
+    cap(d,'ONE SMALL PUSH' if i<129 else 'START TODAY')
     floor(d,1330)
     u=pulse(i,12,26,46)
-    pose(d,i,154,1.15,.25+.56*u,.09+.22*u,[v(224,1068),v(258+84*u,1134)])
+    pose(d,i,154,1.15,.26+.69*u,.09+.34*u,[v(224,1068),v(258+84*u,1105+39*u)])
     t=E((i-120)/9)
     d.rounded_rectangle((877,1288,981,1329),9,M)
     d.rounded_rectangle((890,1264+22*t,968,1295),9,W)
@@ -214,12 +217,18 @@ def chain(d,i):
         for j in range(11):
             a=rot(.56+j*.51)
             tube(d,[p+a*143,p+a*(145+52*t+6*sin(i*.2))],8,G)
-    for j in reversed(range(8)):
-        h=214+j*10
-        a=1.56*E((i-26-j*12)/31)
-        if j==7:a=min(a,1.37+.053*t)
+    angles=[0.]*7
+    for j in reversed(range(7)):
+        if j==6:
+            angles[j]=1.218*E((i-104)/16)+.111*t
+        else:
+            q=angles[j+1]
+            angles[j]=q+asin((62*cos(q)-36)/(209+j*10))*E((i-26-13*j)/13)
+    for j in reversed(range(7)):
+        h=209+j*10
+        a=angles[j]
         e=v(sin(a),-cos(a));w=v(cos(a),sin(a))
-        p=v(394+j*67,1330)
+        p=v(394+j*62,1330)
         poly(d,[p,p-w*36,p-w*36+e*h,p+e*h],W)
         for n in (0.21,.34,.67,.80):ball(d,p-w*18+e*h*n,5,K)
         tube(d,[p-w*34+e*h*.5,p-w*2+e*h*.5],3,K)
