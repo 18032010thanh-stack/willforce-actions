@@ -17,15 +17,22 @@ jobs:
           LOCK
           python3 .agents/skills/focus-series/scripts/series.py plan
       - name: Dependencies
+        timeout-minutes: 3
         run: |
-          sudo apt-get update -qq
+          if command -v ffmpeg >/dev/null &&
+             command -v ffprobe >/dev/null &&
+             /usr/bin/python3 -c 'import PIL, numpy' &&
+             test -f /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf; then
+            exit 0
+          fi
+          sudo apt-get -o Acquire::Retries=2 -o Acquire::https::Timeout=15 -o Acquire::http::Timeout=15 update -qq
           sudo apt-get install -y ffmpeg python3-pil python3-numpy fonts-dejavu-core
       - name: Validate every pose and generate 360p motion proofs
         run: /usr/bin/python3 -u audit.py
       - name: Full speed and quarter speed
         run: |
           printf 'file part%d.mp4\n' 0 1 2 3 4 > inputs.txt
-          ffmpeg -v error -f concat -i inputs.txt -i full.flac -c:v copy -c:a aac -movflags +faststart motion.mp4
+          ffmpeg -v error -f concat -i inputs.txt -i full.flac -c:v copy -c:a aac -b:a 256k -movflags +faststart motion.mp4
           ffmpeg -v error -i motion.mp4 -an -vf 'setpts=4*PTS' -r 7.5 -preset veryfast -crf 14 -movflags +faststart slow.mp4
           test "$(ffprobe -v error -select_streams v -show_entries stream=nb_frames -of csv=p=0 motion.mp4)" = 1014
           ffmpeg -v error -xerror -i motion.mp4 -f null -
