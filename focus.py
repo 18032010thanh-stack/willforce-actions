@@ -68,7 +68,11 @@ def rig(phase, step, finish, right):
     arms=[]
     for grip,side in [(86,1),(54,-1)]:
         hand=tip+axis*grip
-        arms.append([shoulder,joint(shoulder,hand,27,side),hand])
+        elbow=joint(shoulder,hand,27,side)
+        if grip==86:
+            # Project the rear arm in depth when the handle passes the shoulder.
+            elbow=(shoulder+hand)*.5+vec(-1,.6)*sqrt(max(0,27**2-np.linalg.norm(hand-shoulder)**2/4))*.76
+        arms.append([shoulder,elbow,hand])
     return legs,hip,shoulder,head,arms,tip,axis
 
 def motion(t,right):
@@ -174,18 +178,14 @@ def frame(i):
             if 0<age<.66:
                 for k in range(10):
                     u=age/.66
-                    if direction==1:
-                        px=465+u*(44+k*4)
-                        py=GROUND-4-4*u*(1-u)*(28+k*2)
-                    else:
-                        px=282-32*j-45*u+sin(k*17)*9
-                        py=GROUND-57*(1-u)-135*u*(1-u)+cos(k)*8
-                    source=world(tip+axis*8)
-                    if direction==1:
-                        px=449+u*(38+3*k)+sin(17*k)*4
-                        py=(GROUND+28+j*31)*(1-u)+GROUND*u-4*u*(1-u)*(75+j*29+3*k)
-                    else:
-                        px=229-32*j-u*26+sin(k*17)*7
+                    # Release each clod from the blade at the throw pose.
+                    release_time=(j+.65-(.31 if direction==1 else .11))*(.521 if direction==1 else .569)
+                    pos,sgn,released,_=motion(release_time,direction==1)
+                    start=pos+(released[5]+released[6]*8)*vec(sgn,1)
+                    target=vec(470+k*4 if direction==1 else 240-32*j+k*2,GROUND-3)
+                    px,py=start*(1-u)+target*u
+                    px+=sin(k*17)*5*u
+                    py-=4*u*(1-u)*((48+j*12 if direction==1 else 20)+2*k)
                     oval((px,py),1+k%3*.65,(77,77,80))
     # The vein lights up at the point of contact, spreading left.
     if reveal:

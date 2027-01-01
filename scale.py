@@ -26,7 +26,7 @@ def pose(i,right):
     # shoulder lean, wrist horizontal and vertical displacement
     keys=[(-20,0,5,25),(-18,1,19,13),(-15,1,21,16),(-12,0,7,28),
           (-9,-2,-12,20),(-5,-3,-14,10),(-3,-2,-12,18),(-2,2,5,23),
-          (-1,6,19,3),(0,8,19,-18),(1,7,22,-17),(2,4,28,-4),(5,0,6,27),
+          (-1,5,16,1),(0,6,16,-18),(1,6,18,-17),(2,4,28,-4),(5,0,6,27),
           (34,0,6,27),(38,1,27,-4),(43,5,10,-26),(50,4,6,-28),(57,4,6,-28)] if right else [
           (0,8,16,-18),(1,7,21,-15),(2,5,28,-1),(4,1,17,20),(6,0,6,27),
           (8,0,20,13),(10,0,22,9),(11,0,3,27),(12,-3,-19,13),
@@ -83,13 +83,13 @@ def frame(i):
         bone(sh,bend,c,4.1)
         bone(bend,back,c,4.1)
         bone(hip,sh,c,6)
-        art.helmet(d,p(sh+(sh-hip)*.56),8.45*S,c)
+        art.helmet(d,p(sh+(sh-hip)*.48),8.45*S,c)
         bone(sh,elbow,c,4.35)
         bone(elbow,hand,c,4.35)
     for k,x in enumerate([-12,0,12,-12,0,12,-12]):
         release=16*k-4
         if i<release-4:continue
-        end=left+v(x,34.7-4.87*(k//3))
+        end=left+v(x,34.7-4.46*(k//3))
         if i==release+10:end-=v(0,1.05)
         if i>=release+9:brick(end)
         elif i<=release:brick(pose(i,False)[2]-v(0,3.46),size=min(1,(i-release+5)/2))
@@ -103,7 +103,7 @@ def frame(i):
         elif i<155:
             f=(i-140)/15
             start=pose(140,True)[2]-v(0,6.05)
-            brick(start*(1-f)+dest*f-v(0,195*f*(1-f)),-2*pi*f,True)
+            brick(start*(1-f)+dest*f-v(0,210*f*(1-f)),-2*pi*f,True)
         else:
             brick(dest,0,True)
             rng=random.Random(63)
@@ -128,5 +128,5 @@ def frame(i):
     draw=ImageDraw.Draw(out)
     draw.line((540,0,540,520),fill='#d8d8d8',width=3)
     for a,title in [(left,'Your Words'),(right,'Your Actions')]:
-        art.label(draw,4*a[0],4*(a[1]+60),title,'#eeeeee',32)
+        art.label(draw,4*(a[0]+(8 if title=="Your Words" else -11)),4*(a[1]+61),title,'#eeeeee',29)
     return out

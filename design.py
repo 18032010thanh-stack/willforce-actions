@@ -57,7 +57,7 @@ def gym(i):
     if day>1:
         flap=abs(cos(pi*i/5)) if i<168 else 0
         if flap:
-            h=int(80*flap)
+            h=int(16*flap)
             d.polygon([(463,531),(617,531),(611,531+h),(469,525+h)],'#b4b4b4')
             d.line((469,525+h,611,531+h),'#616161',2)
     for j,x in enumerate([271,809]):
@@ -103,16 +103,25 @@ def gym(i):
             elbow=ik(root,hand,106,s)
             if not j:
                 # Rotate the elbow pole out of plane as the grip is released.
-                elbow=elbow*(1-rest)+ik(root,hand,106,-s)*rest
+                elbow=elbow*(1-rest)+ik(root,hand,106,-s)*rest+v(30*s,58)*sin(pi*rest)
             tube(d,[root,elbow,hand],37+growth*14,ink)
             tube(d,[root,elbow,hand],29+growth*14,c)
             ball(d,hand,19+growth*6,c)
             assert rest or hand[1]==y
     return im
+@cache(3)
+def ramp(top):
+    y,x=np.mgrid[0:480,0:270]
+    intensity=9+33*np.exp(-((x-135)/148)**2-((y-(92 if top else 289))/96)**2)
+    return Image.fromarray(intensity.astype('uint8')).resize((1080,1920)).convert('RGB')
 def terrain(im,fn,base,c):
     d=ImageDraw.Draw(im)
     pts=[(x,fn(x)) for x in range(-8,1092,3)]
-    d.polygon(pts+[(1090,base),(-8,base)],'#202020')
+    if base==1920:
+        mask=Image.new('L',im.size)
+        ImageDraw.Draw(mask).polygon(pts+[(1090,base),(-8,base)],255)
+        im.paste(ramp(False),mask=mask)
+    else:d.polygon(pts+[(1090,base),(-8,base)],'#1b1b1b')
     d.line(pts,'#505050',3)
 def climber(d,q,r,u,phase,c,fn,walking=0,cam=0):
     n=v(u[1],-u[0])
@@ -124,7 +133,7 @@ def climber(d,q,r,u,phase,c,fn,walking=0,cam=0):
     tangent=v(1,slope)/hypot(1,slope)
     up=v(tangent[1],-tangent[0])
     hip=base+r*(.63*up+.13*tangent)
-    if tangent[1]>.3:hip[0]-=.24*r
+    hip[0]-=.24*r*ease((tangent[1]-.11)/.36)
     center=q-r*u
     direction=center-hip
     length=np.linalg.norm(direction)
@@ -168,7 +177,9 @@ def hills(i):
             terrain(im,fn,1920,ice)
         else:
             pts=[(a,fn(a)) for a in range(-4,1086,3)]
-            d.polygon([(0,0),(1080,0)]+pts[::-1],'#222222')
+            mask=Image.new('L',im.size)
+            ImageDraw.Draw(mask).polygon([(0,0),(1080,0)]+pts[::-1],255)
+            im.paste(ramp(True),mask=mask)
             d.line(pts,'#4b4b4b',3)
         rock(im,q,r,j,theta)
         walk=ease((i-87)/12) if j else 0
@@ -183,7 +194,7 @@ def summit(i):
     im=sky(5).copy()
     d=ImageDraw.Draw(im)
     world,bq,bu,r,theta=path(2)[i]
-    peak=1470-730*ease(i/202)
+    peak=1470-4.18*min(175,i)-.89*max(0,i-175)
     cam=-peak
     def fn(a):return ground(2,a+cam)
     sunrise=ease((i-153)/48)
@@ -222,9 +233,11 @@ def summit(i):
         im=Image.blend(im,crowd,fade*.84)
         d=ImageDraw.Draw(im)
     terrain(im,fn,1710,gold)
+    r=path(2)[i][3]
+    assert abs(hypot(*(bq-v(world,ground(2,world))))-r)<.001
     rock(im,bq-v(cam,0),r,2,theta)
-    release=ease((i-199)/10)
-    wx=world*(1-release)+min(241,world)*release
+    release=ease((i-204)/8)
+    wx=world*(1-release)+min(247,world)*release
     q,u=center(2,wx,r)
     climber(d,q-v(cam,0),r,u,i*.22,ice,fn,release,cam)
     if i>=205:label(d,540,489,'THIS CLOSE',ice,35,3)
