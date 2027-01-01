@@ -11,6 +11,7 @@ def image(k,i):
     return im.point([int(x*fade) for x in range(256)]*3)
 def qa():
     # Run all pose calculations, skipping rasterization of backgrounds and rocks.
+    probe=art.ImageDraw.Draw(Image.new("RGB",(160,160)))
     sky,rock=art.sky,art.rock
     art.sky=lambda n:Image.new('RGB',(1,1))
     art.rock=lambda *args:None
@@ -18,6 +19,7 @@ def qa():
         assert n==bounds[k+1]-bounds[k]
         for i in range(n):
             if k==0:
+                art.helmet(probe,(80,80),26*(.91+.61*(1-focus.ease((i/30-.48)/2.77))),art.gold)
                 for side in [0,1]:
                     rig=focus.motion(i/30,side)[2]
                     for hand,dist in zip(rig[4],[86,54]):
@@ -32,7 +34,7 @@ def qa():
 if __name__=='__main__':
     qa()
     if sys.argv[1]=='proof':
-        for k,times in enumerate([[1,42,91,140,165,190],[16,60,100,141,156,168],[3,39,62,105,151,190],[21,63,85,103,126,150],[13,66,117,162,192,222]]):
+        for k,times in enumerate([[0,42,91,140,165,190],[16,60,100,141,156,168],[3,39,62,105,151,190],[21,63,85,103,126,150],[13,66,117,162,192,222]]):
             sheet=Image.new('RGB',(1080,1280))
             for j,i in enumerate(times):
                 sheet.paste(image(k,i).resize((360,640),Image.Resampling.LANCZOS),(360*(j%3),640*(j//3)))

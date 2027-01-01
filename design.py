@@ -67,7 +67,7 @@ def helmet(d,q,r,c):
     ball(d,q,r+3,ink)
     ball(d,q,r,c)
     x,y=q
-    d.rounded_rectangle((x-r*.86,y-r*.21,x+r*.87,y+r*.23),r*.19,ink)
+    tube(d,[(x-.65*r,y),(x+.65*r,y)],max(2,round(.42*r)),ink)
     d.line((x-r*.52,y-r*.08,x+r*.23,y-r*.08),'#83cfe9' if c==ice else '#ffdc8b',max(1,int(.09*r)))
 def gym(i):
     im=sky(3).copy()
