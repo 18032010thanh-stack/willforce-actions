@@ -86,7 +86,7 @@ def scrap(d, i):
     u = E((i-47)/93)
     angle = (1-u)*1.02
     z = 1.16 - .23*u
-    V=View(d,z,540+152*(1-u),1055-47*u)
+    V=View(d,z,540+174*(1-u)+81*u,1055-47*u)
     c = 17 + 17*E((i-12)/110)
     for j in range(23):
         offset=(j-11)*133
@@ -152,7 +152,8 @@ def pot_geometry(i):
 def pottery(d,i):
     dip=pulse(i,41,72,115)
     rise=E((i-114)/44)
-    V=View(d,1.91-.78*dip,540-(1.91-.78*dip)*mix(284,236,dip),1050-(1.91-.78*dip)*mix(-18,343,dip)-31*rise)
+    z=1.58+.78*dip
+    V=View(d,z,540-z*mix(265,274,dip),977-z*mix(91,384,dip)-31*rise)
     h,c,ys,rs,xs,wobble=pot_geometry(i)
     for j in range(13):
         V.line((-420,486+j*30,1020,486+j*30),gray(21-j*.88),2)
@@ -162,10 +163,13 @@ def pottery(d,i):
     disk=v(c[0],408)
     for a,b,c0 in ((138,25,'#202020'),(135,20,'#666666'),(119,13,'#292929')):
         V.ellipse((disk[0]-a,disk[1]-b,disk[0]+a,disk[1]+b),c0)
-    spin=1.09*min(i,94)+.45*max(0,i-94)
+    t=max(0,i-94)
+    u=min(42,t)
+    spin=1.09*min(i,94)+1.09*u-.64*(u/2-21/pi*sin(pi*u/42))+.45*max(0,t-42)
     for j in range(8):
         a=spin+j*pi/4
-        tube(V,[disk+v(cos(a)*47,sin(a)*8),disk+v(cos(a)*129,sin(a)*17)],3,'#bfbfbf')
+        c0='#f1ce95' if j==0 else '#adadad'
+        tube(V,[disk+v(cos(a)*47,sin(a)*8),disk+v(cos(a)*129,sin(a)*17)],4,c0)
     tube(V,[disk,disk-v(0,293)],17,'#8a8a8a')
     foot=h.world(h.legs[1][-1])+v(12*h.scale,-3)
     pedal=foot+v(104,12)
@@ -272,8 +276,8 @@ def curvepage(t):
 def pause(d,i):
     peek=pulse(i,47,80,113)
     morning=E((i-74)/16)
-    scale=1.78-.6*peek
-    center=v(139+639*peek,58-157*peek)
+    scale=2.16-.91*peek+E((i-110)/40)*.17
+    center=v(149+629*peek,42-141*peek)
     V=View(d,scale,540-scale*center[0],1087-scale*center[1])
     # Square support and window parallax share the same camera motion.
     V.rectangle((-1300,-1150,1900,920),gray(12+13*morning))
@@ -290,7 +294,9 @@ def pause(d,i):
         if morning<.74:
             ball(V,v(x,y),1+j%2,gray((74+j%5*29)*(1-morning)))
     sun=p+v(314,249-83*morning)
-    ball(V,sun,59,warm(125+105*morning) if morning else '#bababa')
+    ball(V,sun,56,warm(105+105*morning) if morning>.4 else '#b4b4b4')
+    if morning<=.4:
+        ball(V,sun+v(-18,-17),50,warm(5+76*morning))
     for j in range(11):
         x=p[0]+j*38
         height=12+(j*13)%91
@@ -339,7 +345,7 @@ def pause(d,i):
     if wipe:
         x=-122+(i-74)/16*1350
         d.rectangle((x-337*wipe,0,x+337*wipe,1920),'#090909')
-    if i>=134:mark(d,'REST. RETURN.')
+    if i>=134:mark(d,'REST. RETURN.',275)
 
 
 CANOPY_GOLD='#e9bb71'
@@ -378,7 +384,7 @@ def child(i):
     calm=E((i-112)/27)
     return hero.stance(CHILD_X,CHILD_Y,.8,.71-.49*calm,21-15*calm,
                        4-4*calm,25-28*calm,
-                       (76-94*calm,157-137*calm),(58-50*calm,166-148*calm))
+                       (90-108*calm,181-161*calm),(110-102*calm,196-178*calm))
 
 
 def outlet(i):
@@ -399,9 +405,9 @@ def rain_camera(i):
     c=E((i-87)/36)
     aim=aim*(1-c)+v(1445,1151)*c
     d=E((i-140)/42)
-    aim=aim*(1-d)+v(17,713)*d
+    aim=aim*(1-d)+v(30,758)*d
     q=E((i-181)/37)
-    aim+=v(23,42)*q
+    aim+=v(19,73)*q
     z=7.4*exp(-.84*E((i-51)/41)-.47*E((i-89)/35)-2.016*E((i-137)/44)+.052*q)
     return aim,z
 
@@ -410,7 +416,7 @@ def rain_camera(i):
 def rain_positions():
     rng=np.random.default_rng(429)
     result=[]
-    for depth,num in enumerate((125,141,149)):
+    for depth,num in enumerate((258,197,427)):
         for _ in range(num):
             result.append((rng.uniform(-2560,2630),rng.uniform(0,2980),depth,rng.uniform(.65,1.43)))
     return result
@@ -421,12 +427,13 @@ def downpour(d,V,i,fore):
         if (depth==2)!=fore:continue
         x-=i*(depth*.25+.4)
         y=(y+i*(19+7*depth))%2980-1000
-        if fore and (-1760<x<1730 and y>245):continue
+        if fore and (-1720<x<1649 and y>360):continue
         if depth==0 and y>1350:continue
         v0=V.xy((x,y))
         v1=V.xy((x-5*length,y+(38+26*depth)*length))
         if not (-100<v0[0]<1170 and -260<v0[1]<1930):continue
-        d.line(v0+v1,gray(51+23*depth+19*length),max(1,min(4,V.w(3*length))))
+        c=48+22*depth+25*length
+        d.line(v0+v1,(round(c*.87),round(c*.92),round(c)),max(1,min(4,V.w(4*length))))
 
 
 def tailoring(d,i):
@@ -442,23 +449,29 @@ def tailoring(d,i):
             for l in range(5):
                 if (j*71+k*31+l*41)%6<2:
                     V.rectangle((x-w+14+k*29,y+92+l*91,x-w+20+k*29,y+108+l*91),gray(35+j%5*7))
-    V.rectangle((-4500,1147,4500,3850),'#272727')
+    V.rectangle((-4500,1147,4500,3850),'#1d2024')
     for j in range(24):
         y=1160+j*45+(j*j)*1.5
-        V.line((-4450,y,4450,y),gray(43+j*.61),3)
+        V.line((-4450,y,4450,y),gray(48+j*.75),3)
     for j in range(-22,23):
         x=j*211
         V.line((x,1147,x*1.58,3850),'#333333',2)
-    for j in range(160):
+    for j in range(220):
         x=(j*289.41)%5100-2550
         y=(i*21+j*512.63)%1850+1196
-        if -1590<x<1600 and y<1490:continue
+        if -1649<x<1649 and y<1550:continue
         u=(i+j*7)%21/21
         r=9+39*u
         if y>2250:r*=1.6
-        V.ellipse((x-r,y-.22*r,x+r,y+.22*r),None,'#505050',2)
+        V.ellipse((x-r,y-.22*r,x+r,y+.22*r),None,'#747d85',2)
     downpour(d,V,i,False)
-    poly(V,[(-1490,994),(1540,1008),(1725,1448),(1531,1590),(-1435,1535),(-1770,1370)],'#151515')
+    poly(V,[(-1510,982),(1511,996),(1712,1526),(-1655,1526)],'#2a2521')
+    poly(V,[(-1510,963),(1511,983),(1669,1430),(-1610,1430)],'#211d1b')
+    tube(V,[v(-1655,1526),v(1712,1526)],4,'#737277')
+    for j in range(48):
+        x=1760+(j%9)*92+48*sin(j)
+        y=1007+(j*291)%1782
+        tube(V,[v(x-16,y),v(x+27+(j%7)*9,y+1)],5,gray(65+j%4*12))
     for x in (-1610,1597):
         tube(V,[v(x,771+(x+1610)*.025),v(x,1530)],32,'#999999')
         tube(V,[v(x-57,1527),v(x+56,1527)],22,'#757575')
@@ -466,9 +479,9 @@ def tailoring(d,i):
     for j in range(5):
         for k in range(13):
             rng=np.random.default_rng(j*53+k*79+200)
-            x=-1470+k*234+(j%2)*61+rng.uniform(-31,31)
-            y=1040+j*112+rng.uniform(-24,24)
-            if x>1030 and j>=2:continue
+            x=-1450+k*233+(j%2)*57+rng.uniform(-72,72)
+            y=1035+j*111+rng.uniform(-41,41)
+            if x>1124:continue
             s=.61+j*.085+rng.uniform(-.08,.12)
             if j<2:s*=.90
             u=E((i-115-(j*4+k*2))/33)
@@ -478,16 +491,28 @@ def tailoring(d,i):
             h.facing=-1 if k%3==0 else 1
             xx,yy=V.xy((x,y-142*s))
             if -190<xx<1220 and -210<yy<2120:
-                h.paint(V,gray(91+16*j+27*u+4*k%15),gray(52+9*j+17*u))
+                footprint(V,x,y+2,41+s*11)
+                h.paint(V,gray(94+16*j+27*u+4*k%15),gray(58+9*j+17*u))
     little=child(i)
+    footprint(V,CHILD_X,CHILD_Y+2,46)
     little.paint(V,gray(213+32*E((i-111)/38)), '#a1a1a1')
-    neighbor=hero.stance(1082,1383,1.09,.39,6-12*E((i-120)/23),-2,12,
+    neighbor=hero.stance(1157,1405,1.09,.39,6-12*E((i-120)/23),-2,12,
                          (-22,11),(22,112))
+    footprint(V,1157,1407,53)
     neighbor.paint(V,'#cccccc','#777777')
     # The geometry behind the patch stays in place as the lens travels around the eave.
     poly(V,[LEFT_EAVE,LEFT_BACK,BACK_RIDGE,RIDGE],'#222222')
-    poly(V,[RIDGE,BACK_RIDGE,RIGHT_BACK,RIGHT_EAVE],'#373737')
-    poly(V,[LEFT_EAVE,RIDGE,RIGHT_EAVE],'#2c2c2c')
+    for j in range(22):
+        a=j/22
+        b=(j+1)/22
+        poly(V,[RIDGE*(1-a)+RIGHT_EAVE*a,RIDGE*(1-b)+RIGHT_EAVE*b,
+                BACK_RIDGE*(1-b)+RIGHT_BACK*b,BACK_RIDGE*(1-a)+RIGHT_BACK*a],
+             gray(46+27*a+8*sin(j*.74)))
+    poly(V,[LEFT_EAVE,RIDGE,RIGHT_EAVE],'#323131')
+    for j in range(9):
+        p=LEFT_EAVE+(RIGHT_EAVE-LEFT_EAVE)*(j+1)/10
+        q=p*.92+RIDGE*.08
+        poly(V,[RIDGE,q,p],gray(45+j%3*3))
     for j in range(1,13):
         t=j/13
         p=LEFT_EAVE*(1-t)+RIGHT_EAVE*t
@@ -528,11 +553,12 @@ def tailoring(d,i):
         tube(V,line,2.4,CANOPY_GOLD)
         ball(V,p,10,W)
     if i<51:
-        for t in [-16,10,30]:
+        for t in [-4,10,30]:
             f=i-t
             if 0<=f<=26 and t<29:
                 q=STITCH+v(39+1.6*f,6+.76*f*f)
-                tube(V,[q-v(0,10),q],3.9,'#cdd5dc')
+                tube(V,[q-v(0,10),q],4.8,'#dbe5ee')
+                ball(V,q,3.1,'#e8ecee')
     if 54<=i<=120:
         q=outlet(i)
         tube(V,[q-v(8,0) if i<97 else q-v(0,min(45,9+2*(i-97))),q],mix(3,8,E((i-87)/11)),'#e7e9e9')
@@ -544,7 +570,7 @@ def tailoring(d,i):
             tube(V,[q-v(0,12+2*m),q],2.3,'#92989a')
     downpour(d,V,i,True)
     if i>=188:
-        mark(d,'CARE MAKES SHELTER.',302,CANOPY_GOLD,55)
+        mark(d,'CARE MAKES SHELTER.',393,CANOPY_GOLD,57)
 
 
 def image(k,i):
