@@ -1,7 +1,7 @@
-name: EP02 motion QA
+name: EP02 v2 motion QA
 on:
   push:
-    branches: [qa/ep02]
+    branches: [qa/ep02-still]
 permissions:
   contents: write
 jobs:

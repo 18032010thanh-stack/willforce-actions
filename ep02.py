@@ -55,131 +55,177 @@ def actor(d,i,p,tilt,feet,arms,s=1,face=1,front=False):
             tube(d,tail,7*s,'#bcbcbc')
     helmet(d,h,43*s,W)
     tube(d,[h+v(-41,0)*s,h+v(41,-5*face)*s],8*s,K)
-def gait(z,grade=0):
-    # Foot remains attached to terrain for 58% of a stride.
-    f=[]; a=[]
-    for j in range(2):
-        t=(z+j*.5)%1
-        u=max(0,(t-.58)/.42)
-        x=212*(.29-t+E(u))
-        f.append(v(x,-grade*x-52*sin(pi*u)**2))
-        swing=cos(t*2*pi-0.18)
-        a.append((-.12-.69*swing,.57-.64*swing))
-    return f,a,181-6*cos(4*pi*(z-.06))
-def walk(d,i,x,y,dist,s=1,grade=0,stop=0,raiseup=0,terrain=None):
-    f,a,h=gait(dist/(212*s),grade)
-    h=mix(h,188-3*sin(i*.13),stop)-51*grade
-    for j in range(2):
-        f[j]=mix(f[j],v((2*j-1)*37,-grade*(2*j-1)*37),stop)+v(0,h)
-        if terrain:f[j][1]+=grade*f[j][0]+(terrain(x+s*f[j][0])-y)/s
-        side=2*j-1
-        a[j]=tuple(mix(mix(b,side*.22+.12*k,stop),side*(2.33+.35*k),raiseup) for k,b in enumerate(a[j]))
-    actor(d,i,v(x,y-s*(h+14)),mix(.16+grade*.7,.03,stop),f,a,s)
-def road(d,i):
-    title(d,'BUSY',266);title(d,'MOVING FORWARD',1008)
-    t=i*4.05
-    y=768
-    d.rounded_rectangle((215,y,865,y+79),39,'#242424','#777777',3)
-    for x in (256,824):
-        ball(d,(x,y+40),31,'#111111')
-        for j in range(3):
-            tube(d,[(x,y+40),v(x,y+40)+rot(t/32+j*2*pi/3)*23],5,'#808080')
-    for x in np.arange(289-t%48,810,48):d.line((x,y,x+19,y),'#dedede',5)
-    tube(d,[(811,773),(865,476),(758,476)],15,'#656565')
-    walk(d,i,503,y,t,.93)
-    floor(d,1530)
-    flag(d,909,1530,i,300)
-    x=113+.88*t
-    walk(d,i,x,1530,.88*t,.88)
-def baggage(d,i):
-    title(d,'LET GO OF THE WEIGHT')
-    y=1300;floor(d,y)
-    bend=E((i-19)/36)-E((i-67)/31)
-    dist=458*E((i-89)/110)
-    x=267+dist-30*bend
-    f,a,h=gait(dist/212)
-    blend=E((i-89)/20)
-    h=mix(185-68*bend+2*sin(i*.16)*(1-bend),h,blend)
-    tilt=mix(.17+.65*bend,.15,blend)
-    for j in range(2):
-        f[j]=mix(v(57*(2*j-1)+30*bend,0),f[j],blend)+v(0,h)
-    lift=1-E((i-19)/36)
-    bottom=y-109*lift
-    bx=374+32*(1-lift)
-    d.rounded_rectangle((bx-34,bottom-164,bx+34,bottom-114),9,None,G,9)
-    d.rounded_rectangle((bx-101,bottom-130,bx+101,bottom-1),13,'#ac7431',G,4)
-    d.rounded_rectangle((bx-96,bottom-125,bx+96,bottom-12),10,G)
-    for q in (-70,70):d.rectangle((bx+q-5,bottom-127,bx+q+5,bottom-4),'#77501c')
-    label(d,bx,bottom-71,'FEAR',K,32,2)
-    p=v(x,y-h-14)
-    a[0]=tuple(mix(b,c,blend) for b,c in zip((-.5-.37*bend,.24),a[0]))
-    sh=-rot(-tilt)*121
-    a[1]=mix(v(bx,bottom-164)-p,sh+rot(a[1][0])*80+rot(a[1][1])*80,E((i-58)/12))
-    if i<=58:assert hypot(*(p+a[1]-v(bx,bottom-164)))<.01
-    actor(d,i,p,tilt,f,a)
-def gap(d,i):
-    title(d,'A STEP BACK' if i<83 else 'A LEAP FORWARD')
-    y=1260
-    floor(d,y,0,395);floor(d,y,700)
-    for x,s in [(395,-1),(700,1)]:
-        poly(d,[(x,y),(x+s*33,y+168),(x,y+270)],'#303030')
-    s=.74
-    back=E((i-16)/53)
-    prep=E((i-70)/14)-E((i-86)/11)
-    u=max(0,min(1,(i-112)/43))
-    run=max(0,min(1,(i-84)/28))
-    land=E((i-155)/7)-E((i-162)/20)
-    x=310-193*back+234*run**1.23+408*u+48*(1-(1-min(1,max(0,(i-155)/21)))**2)
-    f,a,h=gait(((351+408*E((u-.22)/.56) if 0<u<1 else x)-117)/(212*s))
-    air=E(u*3)*E((1-u)*3)*(.94+.06*sin(pi*u))
-    still=1-E((i-85)/13)+E((i-160)/11)-E((i-16)/9)+E((i-60)/9)
-    h=mix(h,181-46*prep-59*land,still)
-    for j in range(2):
-        side=2*j-1
-        f[j]=mix(mix(f[j],v(side*62,0),still),v(side*121,-68+side*13),air)+v(0,h)
-        a[j]=tuple(mix(mix(b,side*.22-.96*prep+.82*land+k*.36,still),-side*(1.38+.51*k),air) for k,b in enumerate(a[j]))
-    actor(d,i,v(x,y-(h+14)*s-245*4*u*(1-u)),.12+.53*prep+.46*land+.22*air,f,a,s)
-def ladder(d,i):
-    title(d,'ONE RUNG AT A TIME')
-    t=8*E((i-7)/157)
-    off=54*t
-    for x in [417,663]:tube(d,[(x,545),(x,1920)],17,'#696969')
-    for n in range(-14,23):
-        y=1210+off-54*n
-        if y>560:tube(d,[(412,y),(668,y)],12,'#919191')
-    for n in range(3):
-        label(d,325,1210+off-216*n,str(4*n+1).zfill(2),'#898989',27,2)
-    p=v(540+18*sin(pi*t),1078+5*cos(pi*t*2))
-    f=[];a=[]
-    for j in range(2):
-        side=2*j-1
-        for hand in (0,1):
-            phase=(t+(1-j if hand else j)+.18*hand)/2
-            frac=phase%1
-            u=E((frac-.5)*2)
-            n=floor_int(phase)*2-(1-j if hand else j)+u*2
-            target=v(540+side*((89 if hand else 60)+18*sin(pi*u)),1210+off-54*n-(378 if hand else 17))
-            (a if hand else f).append(target-p)
-            if frac<=.5:assert abs((1210+off-target[1]-(0 if hand else 17))/54-round((1210+off-target[1]-(0 if hand else 17))/54))<.0001
-    actor(d,i,p,0,f,a,front=True)
-floor_int=lambda x:int(x//1)
-def peak(d,i):
-    rise=E((i-83)/117)
-    title(d,'KEEP GOING' if i<122 else 'ENJOY THE VIEW')
-    ball(d,(577,1150-425*rise),211,'#858585')
-    for n in range(3):
-        pts=[(x,990+120*n+78*sin(x*.012+n*3)+32*sin(x*.023+n)+10*sin(x*.09)-rise*83) for x in range(0,1090,5)]
-        poly(d,pts+[(1080,1920),(0,1920)],['#252525','#1a1a1a','#101010'][n])
-    def Y(x):return 1135+.36*max(0,594-x)
-    poly(d,[(0,Y(0)),(594,1135),(899,1135),(1080,1376),(1080,1920),(0,1920)],K)
-    d.line((0,Y(0),594,1135,899,1135,1080,1376),'#828282',3)
-    flag(d,827,1135,i,390)
-    x=89+565*(1-(1-min(1,i/152))**1.33)
-    walk(d,i,x,Y(x),x-89,.86,.36*(1-E((x-536)/100)),E((i-129)/24),E((i-156)/26),Y)
-    if i>184:label(d,540,1560,'E V E R Y   S T E P   C O U N T S',W,29)
+M='#858585'
+def cap(d,txt,sub=''):
+    title(d,txt,343)
+    if sub:label(d,540,438,sub,'#bcbcbc',31,3)
+def pulse(t,a,b,c):return E((t-a)/(b-a))-E((t-b)/(c-b))
+def rays(d,p,r,u,n=9):
+    for j in range(n):
+        a=rot(j*2*pi/n)
+        tube(d,[p+a*(r+u*30),p+a*(r+4+u*64)],6-4*u,W)
+def pose(d,i,x,s,bend,tilt,hands,y=1340):
+    hip=v(x+28*bend,y-s*(196-15*bend))
+    sh=hip+v(sin(tilt),-cos(tilt))*121*s
+    feet=[(v(x+a*s,y-14*s)-hip)/s for a in (54,-61)]
+    arms=[(h-hip)/s for h in hands]
+    actor(d,i,hip,tilt,feet,arms,s)
+    return sh
+def boxing(d,i):
+    hits=[13,39,62,85,107,126,151]
+    cap(d,'SELF-DOUBT' if i<151 else 'SHOW UP ANYWAY')
+    floor(d,1340)
+    j=min(hits,key=lambda h:abs(h-i))
+    u=pulse(i,j-6,j,j+8)
+    prep=pulse(i,j-11,j-6,j)
+    z=sum((1.65 if h==151 else 1)*max(0,sin((i-h)*pi/17))*exp(-(i-h)*.043) for h in hits if i>=h)
+    x=694+88*z
+    for a in [-64,64]:
+        tube(d,[(694,490),(x+a,692)],9,M)
+    tube(d,[(694,0),(694,489)],6,'#424242')
+    ball(d,(694,489),16,M)
+    d.rounded_rectangle((x-104,675,x+104,1160),56,'#242424','#bcbcbc',5)
+    for a in [698,1108]:d.rounded_rectangle((x-93,a,x+93,a+28),12,'#555555')
+    for a in range(750,1090,19):d.line((x+78,a,x+78,a+9),M,3)
+    label(d,x,922,'DOUBT','#bebebe' if i<151 else '#494949',37)
+    bend=.42+.51*u+.19*prep
+    tilt=.10+.23*u-.11*prep
+    gloves=[v(450,849),v(412,872)]
+    which=hits.index(j)%2
+    gloves[which]=mix(gloves[which]-v(28,0)*prep,v(550,894),u)
+    pose(d,i,276,1.54,bend,tilt,gloves)
+    for a,h in enumerate(gloves):
+        c=W if a else '#adadad'
+        d.rounded_rectangle((*tuple(h-v(43,0)),*tuple(h+v(6,36))),10,c,K,4)
+        ball(d,h,42,K);ball(d,h,40,c)
+        tube(d,[h+v(-18,15),h+v(3,19)],4,M)
+    if 0<=i-j<8:
+        assert i!=j or abs(x-104-gloves[which][0]-40)<1
+        for a in [-.46,0,.46]:
+            r=rot(a)
+            for side in [-1,1]:
+                p=v(590,894)+side*r*(55+(i-j)*10)
+                tube(d,[p,p+side*r*(34-4*(i-j))],5,W)
+def sprout(d,i):
+    cap(d,'NO RESULTS?' if i<83 else 'GROWTH STARTS BELOW')
+    floor(d,1020)
+    rng=random.Random(2)
+    for _ in range(400):
+        ball(d,(rng.randrange(1080),rng.randrange(1040,1900)),rng.randrange(1,5),'#353535')
+    def grow(p,a,l,w,t,k):
+        b=p+rot(a)*l
+        u=E(t/11)
+        if u>0:tube(d,[p,mix(p,b,u)],w,'#c3c3c3')
+        if k and t>9:
+            grow(b,a*.58+.21*sin(l),l*.84,w*.78,t-9,k-1)
+            grow(b,a+(.88 if k%2 else -.88),l*.7,w*.69,t-11,k-1)
+    for a in [-1,0,1]:grow(v(540,1084),a,107,14,i-16-abs(a)*11,6)
+    g=E((i-76)/76)
+    stem=lambda t:v(540+26*sin(t*5)*g,1084-t*467)
+    if g:tube(d,[stem(t) for t in np.linspace(0,g,50)],15,W)
+    for j in range(5):
+        t=.27+j*.165
+        f=E((g-t)*6)
+        if f:
+            p=stem(t)
+            side=(-1)**j
+            e=v(side*(180-13*j),-98)*f
+            poly(d,[p+e*u+v(28*side,48)*sin(pi*u)*s*f for s in [1,-1] for u in np.linspace((1-s)/2,(1+s)/2,26)],W)
+            tube(d,[p,p+e*.8],4,'#555555')
+    d.ellipse((498,1064,582,1108),'#888888',W,3)
+    if i>145:
+        r=E((i-145)/24)
+        p=stem(1)
+        for a in range(10):ball(d,p+rot(a*pi/5)*50*r,24*r,W)
+        ball(d,p,34*r,G)
+def basket(d,i):
+    shots=[29,88,149]
+    j=min(shots,key=lambda n:abs(i-n))
+    # Use previous shot for the entire flight
+    j=next((n for n in shots if -18<=i-n<=40),shots[0] if i<11 else shots[-1])
+    t=i-j
+    cap(d,'MISS.' if 51<=i<81 else 'ADJUST.' if 81<=i<142 else 'TRY AGAIN.' if i>=142 else 'TAKE THE SHOT')
+    floor(d,1340)
+    tube(d,[(994,1330),(994,558),(920,558)],22,'#585858')
+    tube(d,[(921,473),(921,748)],14,W)
+    for k in range(7):
+        x=757+25*k
+        for a in [-1,1]:
+            tube(d,[(x,702),(832+(x-832)*.65+a*17,759),(832+(x-832)*.64,808+15*pulse(i,173,177,184))],3,M)
+    u=E((t+10)/10)-E((t-8)/14)
+    b=pulse(t,-17,-10,1)
+    p=mix(v(463,868+48*b),v(458,657),u)
+    hands=[p+v(-38,-6),p+v(-9,38)]
+    pose(d,i,282,1.52,.18+.78*b,.16-.08*u,hands)
+    if t>=0:
+        end=[686,966,832][shots.index(j)]
+        a=t/22
+        p=v(458+(end-458)*a,657+45*a-730*a*(1-a))
+        if j==88 and t>18:
+            p=v(879-(t-18)*12,581+21*(t-18)+1.1*(t-18)**2)
+    if t<0 or t<36:
+        ball(d,p,45,K);ball(d,p,42,'#dadada')
+        for j2 in range(2):
+            e=rot(i*.125+j2*pi/2)
+            tube(d,[p-e*41,p+e*41],4,K)
+            for s in [-1,1]:
+                if not j2:tube(d,[p+e*x+v(-e[1],e[0])*s*(20+.012*x*x) for x in range(-26,27)],3,K)
+    tube(d,[(749,702),(919,702)],11,W)
+    if 176<=i<189:rays(d,v(831,766),103,(i-176)/13)
+def shadow(d,i):
+    f=E((i-49)/36)
+    cap(d,'HOW YOU SEE YOURSELF' if i<75 else 'WHAT YOU CAN BECOME')
+    floor(d,1440)
+    for large in [True,False]:
+        s=1.36+1.58*f if large else 1.36
+        h=1440-s*(181+11*f)
+        p=v(540,h)
+        c='#404040' if large else W
+        sh=p-v(0,121)*s
+        tube(d,[p,sh],46*s,c)
+        for side in [-1,1]:
+            ankle=v(540+side*55*s,1440-14*s)
+            limb(d,p,ankle,102*s,-side,32*s,c)
+            tube(d,[ankle,ankle+v(side*24*s,0)],24*s,c)
+            a=sh+v(side*32*s,0)
+            tube(d,[sh,a],34*s,c)
+            angle=f*(1.68 if large else .32)
+            m=a+v(side*sin(angle+.20),cos(angle+.20))*80*s
+            ang=.05+f*(2.91 if large else .21)
+            hand=m+v(side*sin(ang),cos(ang))*80*s
+            tube(d,[a,m,hand],(38 if large else 26)*s,c)
+            ball(d,hand,18*s,c)
+        helmet(d,sh-v(0,44+17*f)*s,44*s,c)
+def chain(d,i):
+    cap(d,'ONE SMALL PUSH' if i<130 else 'START TODAY')
+    floor(d,1330)
+    u=pulse(i,12,26,46)
+    pose(d,i,154,1.15,.25+.56*u,.09+.22*u,[v(224,1068),v(258+84*u,1134)])
+    t=E((i-120)/9)
+    d.rounded_rectangle((877,1288,981,1329),9,M)
+    d.rounded_rectangle((890,1264+22*t,968,1295),9,W)
+    tube(d,[(948,1296),(1001,1296),(1001,883),(810,883),(810,783)],6,G if t else '#505050')
+    p=v(810,650)
+    ball(d,p,112,G if t else '#303030')
+    for a in [-1,1]:
+        tube(d,[p+v(19*a,98),p+v(39*a,4),p+v(0,27)],8,W if t else M)
+    for j in range(3):tube(d,[(773+j*4,755+j*15),(847-j*4,755+j*15)],12,M)
+    if t:
+        for j in range(11):
+            a=rot(.56+j*.51)
+            tube(d,[p+a*143,p+a*(145+52*t+6*sin(i*.2))],8,G)
+    for j in reversed(range(8)):
+        h=214+j*10
+        a=1.56*E((i-26-j*12)/31)
+        if j==7:a=min(a,1.37+.053*t)
+        e=v(sin(a),-cos(a));w=v(cos(a),sin(a))
+        p=v(394+j*67,1330)
+        poly(d,[p,p-w*36,p-w*36+e*h,p+e*h],W)
+        for n in (0.21,.34,.67,.80):ball(d,p-w*18+e*h*n,5,K)
+        tube(d,[p-w*34+e*h*.5,p-w*2+e*h*.5],3,K)
 def image(k,i):
     im=sky(1).copy()
-    [road,baggage,gap,ladder,peak][k](ImageDraw.Draw(im),i)
+    [boxing,sprout,basket,shadow,chain][k](ImageDraw.Draw(im),i)
     n=bounds[k+1]-bounds[k]
     fade=min(1,(i+1)/[1,14,14,14,8][k],(n-i-(k!=4))/[10,15,13,15,14][k])
     return im if fade==1 else im.point([int(x*fade) for x in range(256)]*3)
