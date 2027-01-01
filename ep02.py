@@ -64,7 +64,7 @@ def gait(z,grade=0):
         x=212*(.29-t+E(u))
         f.append(v(x,-grade*x-52*sin(pi*u)**2))
         swing=cos(t*2*pi-0.18)
-        a.append((.28-.61*swing,.92-.51*swing))
+        a.append((-.12-.69*swing,.57-.64*swing))
     return f,a,181-6*cos(4*pi*(z-.06))
 def walk(d,i,x,y,dist,s=1,grade=0,stop=0,raiseup=0,terrain=None):
     f,a,h=gait(dist/(212*s),grade)
@@ -129,10 +129,10 @@ def gap(d,i):
     u=max(0,min(1,(i-112)/43))
     run=max(0,min(1,(i-84)/28))
     land=E((i-155)/7)-E((i-162)/20)
-    x=310-193*back+234*run**1.23+408*u+78*(1-(1-min(1,max(0,(i-155)/21)))**2)
-    f,a,h=gait((x-117)/(212*s))
-    air=sin(pi*u)
-    still=1-E((i-85)/13)+E((i-154)/10)-E((i-16)/9)+E((i-60)/9)
+    x=310-193*back+234*run**1.23+408*u+48*(1-(1-min(1,max(0,(i-155)/21)))**2)
+    f,a,h=gait(((351+408*E((u-.22)/.56) if 0<u<1 else x)-117)/(212*s))
+    air=E(u*3)*E((1-u)*3)*(.94+.06*sin(pi*u))
+    still=1-E((i-85)/13)+E((i-160)/11)-E((i-16)/9)+E((i-60)/9)
     h=mix(h,181-46*prep-59*land,still)
     for j in range(2):
         side=2*j-1
@@ -148,7 +148,7 @@ def ladder(d,i):
         y=1210+off-54*n
         if y>560:tube(d,[(412,y),(668,y)],12,'#919191')
     for n in range(3):
-        label(d,325,1210+off-216*n,str(2*n+1).zfill(2),'#898989',27,2)
+        label(d,325,1210+off-216*n,str(4*n+1).zfill(2),'#898989',27,2)
     p=v(540+18*sin(pi*t),1078+5*cos(pi*t*2))
     f=[];a=[]
     for j in range(2):
@@ -166,7 +166,7 @@ floor_int=lambda x:int(x//1)
 def peak(d,i):
     rise=E((i-83)/117)
     title(d,'KEEP GOING' if i<122 else 'ENJOY THE VIEW')
-    ball(d,(680,1150-425*rise),228,'#ececec')
+    ball(d,(577,1150-425*rise),211,'#858585')
     for n in range(3):
         pts=[(x,990+120*n+78*sin(x*.012+n*3)+32*sin(x*.023+n)+10*sin(x*.09)-rise*83) for x in range(0,1090,5)]
         poly(d,pts+[(1080,1920),(0,1920)],['#252525','#1a1a1a','#101010'][n])
