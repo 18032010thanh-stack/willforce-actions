@@ -1,0 +1,26 @@
+name: Mình trồng lại nhé • Render 2D
+on:
+  push:
+    branches: [render/chau-cay-2d]
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Cài công cụ dựng phim
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg fonts-dejavu-core python3-pil python3-numpy
+      - name: Dựng 1373 khung hình và kiểm tra âm thanh gốc
+        run: /usr/bin/python3 -u film.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Minh-trong-lai-nhe-1080p
+          path: Minh-trong-lai-nhe.mp4
+          if-no-files-found: error
+          compression-level: 0
