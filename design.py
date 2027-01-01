@@ -95,16 +95,16 @@ def gym(i):
             tube(d,[(a,917),(a-20*s,917)],9,'#758a9d')
         d.rounded_rectangle((x-113,1198,x+113,1232),9,'#425368')
         for a in [x-94,x+94]:d.rectangle((a-9,1231,a+9,1338),'#293950')
-        hip=v(x,1076+104*rest)
+        hip=v(x,1076+94*rest)
         sh=hip-v(0,158-40*rest)
         for s in (-1,1):
-            a=v(x+s*(62+5*growth),1327)
-            knee=ik(hip,a,132,-s)
+            a=v(x+s*(40+5*growth+39*rest),1327)
+            knee=ik(hip,a,130,-s)
             tube(d,[hip,knee,a,a+v(s*19,0)],33+growth*14,c)
         tube(d,[hip,sh],48+growth*21,c)
         tube(d,[sh-v(31+growth*21,0),sh+v(31+growth*21,0)],37+growth*24,c)
         helmet(d,sh-v(0,65-21*rest),43,c)
-        lift=(.5-.5*cos(i*pi/10)) if j else (.5+.5*cos(i*pi/12))*.38
+        lift=(.5-.5*cos(i*pi/10)) if j else (.5+.5*cos(i*pi/12))*.23
         if j:lift=lift*(1-ease((i-178)/12))+ease((i-178)/12)
         y=920-190*lift*(1-rest)
         tube(d,[(x-225,y),(x+225,y)],10,'#c2d0d9')
@@ -115,8 +115,8 @@ def gym(i):
                 h=58+plates*12-5*k
                 d.rounded_rectangle((a-8,y-h,a+8,y+h),6,'#293748',c,2)
             root=sh+v(s*(31+growth*21),0)
-            hand=v(x+s*115,y)*(1-rest)+(hip+v(s*30,-7))*rest
-            elbow=ik(root,hand,106,s)
+            hand=v(x+s*115,y)*(1-rest)+(hip+v(s*67,-7))*rest
+            elbow=ik(root,hand,106,-s if not j else s)
             tube(d,[root,elbow,hand],37+growth*14,ink)
             tube(d,[root,elbow,hand],29+growth*14,c)
             ball(d,hand,19+growth*6,c)
@@ -151,29 +151,46 @@ def terrain(im,fn,base,c):
         d.line([(x,min(y+h,base)) for x,y in pts],'#1c3042',2)
     d.line(pts,c,4)
     d.line([(x,y+6) for x,y in pts],'#39424c',3)
-def climber(d,q,r,u,phase,c,walking=0):
-    # Local coordinate frame follows slope. Both palms stay on the circle.
+def climber(d,q,r,u,phase,c,fn,walking=0):
     n=v(u[1],-u[0])
     foot=q-r*n
-    hip=foot-r*1.55*u+.62*r*n
-    sh=hip+r*((.43-.35*walking)*u+(.42+.18*walking)*n)
+    # Anchor the stance in screen space on the actual curved terrain.
+    x=foot[0]-1.65*r*u[0]
+    base=v(x,fn(x))
+    slope=(fn(x+1)-fn(x-1))/2
+    tangent=v(1,slope)/hypot(1,slope)
+    up=v(tangent[1],-tangent[0])
+    hip=base+r*(.63*up+.13*tangent)
+    center=q-r*u
+    direction=center-hip
+    length=np.linalg.norm(direction)
+    reach=direction/max(length,.01)
+    sh=hip+reach*min(.62*r,max(.39*r,length-.37*r))
+    sh=sh*(1-walking)+(hip+v(.05,-.63)*r)*walking
     for s in [-1,1]:
-        a=foot+u*r*(-1.55+.39*s*cos(phase))+n*r*(.21*max(0,s*sin(phase))+.055)
-        b=ik(hip,a,.38*r,-1)
-        tube(d,[hip,b,a,a+.14*r*u],.135*r,ink)
-        tube(d,[hip,b,a,a+.14*r*u],.102*r,c if s>0 else '#9fb3c2')
+        ax=x+.32*r*s*cos(phase)*tangent[0]
+        ay=fn(ax)-r*(.055+.2*max(0,s*sin(phase)))
+        a=v(ax,ay)
+        b=ik(hip,a,max(.432*r,np.linalg.norm(a-hip)*.505),-1)
+        toe=v(ax+.116*r,fn(ax+.116*r)+ay-fn(ax))
+        tube(d,[hip,b,a,toe],.141*r,ink)
+        tube(d,[hip,b,a,toe],.103*r,c if s>0 else '#9fb3c2')
     tube(d,[hip,sh],.19*r,ink)
     tube(d,[hip,sh],.146*r,c)
+    arm=sh-q
+    arm=arm/np.linalg.norm(arm)
+    cross=v(arm[1],-arm[0])
     for s in [-1,1]:
-        ang=.05+.18*s
-        target=q+r*(-cos(ang)*u+sin(ang)*n)
+        target=q+r*(cos(.16)*arm+s*sin(.16)*cross)
         if walking==0:assert abs(np.linalg.norm(target-q)-r)<1e-5
-        wrist=target*(1-walking)+(sh+r*(s*.37*cos(phase)*u-.36*n))*walking
-        root=sh+s*.07*r*n
-        b=ik(root,wrist,.31*r,1)
+        wrist=target*(1-walking)+(sh+r*(s*.36*cos(phase)*u-.36*n))*walking
+        root=sh+s*.06*r*n
+        b=ik(root,wrist,max(.276*r,np.linalg.norm(wrist-root)*.505),1)
         tube(d,[root,b,wrist],.123*r,ink)
         tube(d,[root,b,wrist],.088*r,c)
-    head=sh+n*r*.28-u*r*.10
+    head=sh+v(0,-.266*r)
+    diff=head-q
+    if np.linalg.norm(diff)<1.2*r:head=q+diff*(1.2*r/np.linalg.norm(diff))
     ball(d,head,r*.192,ink)
     ball(d,head,r*.155,c)
 def hills(i):
@@ -198,7 +215,7 @@ def hills(i):
             a=min(x,435+(i-80)*5.8)
             u=basis(a)
             q=v(a,fn(a))+r*v(u[1],-u[0])
-        climber(d,q,r,u,i*.32,c,walk)
+        climber(d,q,r,u,i*.32,c,fn,walk)
     label(d,257,1494,'HARD NOW',gold,42,2)
     label(d,815,1494,'EASY LATER',ice,42,2)
     return im
@@ -206,9 +223,9 @@ def summit(i):
     im=sky(5).copy()
     d=ImageDraw.Draw(im)
     progress=ease((i-120)/96)
-    x=485+progress*220
-    peak=1480-765*progress
-    def fn(a):return 813+.48*(peak-a) if a<peak else 813+.34*(a-peak)
+    x=537+progress*266
+    peak=1470-713*progress
+    def fn(a):return 813+.41*hypot(a-peak,110)-.07*(a-peak)
     sunrise=ease((i-153)/48)
     if sunrise:
         sun=Image.new('RGB',(270,480))
@@ -219,27 +236,39 @@ def summit(i):
         im=ImageChops.add(im,sun.resize(im.size))
         d=ImageDraw.Draw(im)
         ball(d,(725,788),206*sunrise,'#fff4ca')
+    fade=1-ease((i-139)/42)
+    if fade:
+        crowd=im.copy()
+        pen=ImageDraw.Draw(crowd)
+        for lane in (1,0):
+            def track(a):return 1060-215*lane-.35*a
+            terrain(crowd,track,1720,'#557897')
+            for j,(time,msg) in enumerate([(17,'NO RESULTS'),(45,'TOO SLOW'),(67,'TIRED'),(92,'NO TIME'),(115,'TOO HARD'),(146,'NOT WORTH IT')]):
+                if j%2!=lane:continue
+                r=61 if lane else 74
+                a=274+(j//2)*367+lane*108+min(i,time)*.94-i*2.15
+                if a<-140:continue
+                u=v(1,-.35)/hypot(1,.35)
+                q=v(a,track(a))+r*v(u[1],-u[0])
+                rock(crowd,q,r,False)
+                abandon=ease((i-time)/14)
+                climber(pen,q-u*abandon*min(450,max(0,i-time)*3),r,u,i*.24,'#889eb2',track,abandon)
+                if 0<=i-time<19:
+                    tx=max(144,min(930,a-87))
+                    h=q[1]-r
+                    pen.rounded_rectangle((tx-141,h-62,tx+141,h-14),10,ink)
+                    label(pen,tx,h-39,msg,ice,27)
+        im=Image.blend(im,crowd,fade*.84)
+        d=ImageDraw.Draw(im)
     terrain(im,fn,1710,gold)
-    for j,(time,msg) in enumerate([(17,'NO RESULTS'),(45,'TOO SLOW'),(67,'TIRED'),(92,'NO TIME'),(115,'TOO HARD'),(146,'NOT WORTH IT')]):
-        r=67+j*5
-        a=180+((j*289+266)%818)+min(i,time)*1.2-i*2.7
-        h=fn(a)-100-(j%3)*135
-        if a<-140:continue
-        u=v(1,-.48)/hypot(1,.48)
-        q=v(a,h)
-        rock(im,q,r,False)
-        abandon=ease((i-time)/14)
-        climber(d,q-u*abandon*min(450,max(0,i-time)*3),r,u,i*.24,'#889eb2',abandon)
-        if 0<=i-time<19:
-            tx=max(160,min(907,a-112))
-            d.rounded_rectangle((tx-150,h-r-65,tx+150,h-r-14),10,ink)
-            label(d,tx,h-r-40,msg,ice,28)
     r=164+33*sin(pi*i/233)-65*progress
-    angle=radians(-25.64+44.42*ease((i-189)/22))
+    angle=atan((fn(x+1)-fn(x-1))/2)
     u=v(cos(angle),sin(angle))
     release=ease((i-194)/17)
     q=v(x,fn(x))+r*v(u[1],-u[0])
-    rock(im,q+v(300,102)*release,r,True)
-    climber(d,q,r,u,i*.22,gold,release)
-    if i>=205:label(d,540,530,'THIS CLOSE',gold,47,6)
+    bx=x+release*310
+    ba=atan((fn(bx+1)-fn(bx-1))/2)
+    rock(im,v(bx,fn(bx))+r*v(sin(ba),-cos(ba)),r,True)
+    climber(d,q+v(135,0)*release,r,u,min(207,i)*.22,gold,fn,release)
+    if i>=205:label(d,540,489,'THIS CLOSE',gold,47,6)
     return im

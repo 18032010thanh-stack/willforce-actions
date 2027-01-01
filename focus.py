@@ -59,7 +59,7 @@ def rig(phase, step, finish, right):
     hip=vec(0,-height)
     spine=vec(sin(radians(lean)),-cos(radians(lean)))
     shoulder=hip+spine*39
-    head=shoulder+spine*19+vec(4,0)
+    head=shoulder+spine*17+vec(1,0)
     legs=[]
     for foot,offset in [(-16,.36),(16,0)]:
         stride=ease((step-offset)/.64)
@@ -80,7 +80,7 @@ def motion(t,right):
     step=0 if right else transfer
     finish=ease((cycle-8.69)/.31)
     if right:
-        x=425
+        x=415
         level=GROUND+28+min(8,index+transfer)*31
     else:
         x=314-32*(index+step)
@@ -89,9 +89,9 @@ def motion(t,right):
 
 def frame(i):
     t=i/30
-    zoom=1+.59*(1-ease((t-.48)/2.77))
+    zoom=.91+.61*(1-ease((t-.48)/2.77))
     surface=GROUND+110*(1-ease((t-.49)/2.91))
-    center=270+87*(zoom-1)
+    center=270+95*(zoom-.91)
     import design as art
     im=art.sky(1).copy()
     draw=ImageDraw.Draw(im)
