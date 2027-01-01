@@ -82,7 +82,8 @@ def boxing(d,i):
     x=694+88*z
     for a in [-64,64]:
         tube(d,[(694,490),(x+a,692)],9,M)
-    tube(d,[(694,0),(694,489)],6,'#424242')
+    tube(d,[(614,453),(774,453)],11,M)
+    tube(d,[(694,453),(694,489)],8,M)
     ball(d,(694,489),16,M)
     d.rounded_rectangle((x-104,675,x+104,1160),56,'#242424','#bcbcbc',5)
     for a in [698,1108]:d.rounded_rectangle((x-93,a,x+93,a+28),12,'#555555')
@@ -90,7 +91,7 @@ def boxing(d,i):
     label(d,x,922,'DOUBT','#bebebe' if i<151 else '#494949',37)
     bend=.42+.51*u+.19*prep
     tilt=.10+.23*u-.11*prep
-    gloves=[v(450,849),v(412,872)]
+    gloves=[v(477,845),v(434,899)]
     which=hits.index(j)%2
     gloves[which]=mix(gloves[which]-v(28,0)*prep,v(550,894),u)
     pose(d,i,276,1.54,bend,tilt,gloves)
@@ -185,11 +186,12 @@ def basket(d,i):
     tube(d,[(749,702),(919,702)],11,W)
     if 176<=i<189:rays(d,v(831,766),103,(i-176)/13)
 def shadow(d,i):
-    f=E((i-49)/36)
+    f=E((i-29)/49)
+    match=E((i-86)/35)
     cap(d,'HOW YOU SEE YOURSELF' if i<75 else 'WHAT YOU CAN BECOME')
     floor(d,1440)
     for large in [True,False]:
-        s=1.36+1.05*f if large else 1.36
+        s=1.36+.98*f if large else 1.36
         h=1440-s*(181+11*f)
         p=v(540,h)
         c='#404040' if large else W
@@ -201,9 +203,9 @@ def shadow(d,i):
             tube(d,[ankle,ankle+v(side*24*s,0)],24*s,c)
             a=sh+v(side*32*s,0)
             tube(d,[sh,a],34*s,c)
-            angle=f*(1.68 if large else .32)
+            angle=1.68*f if large else .32*f+1.36*match
             m=a+v(side*sin(angle+.20),cos(angle+.20))*80*s
-            ang=.05+f*(2.91 if large else .21)
+            ang=.05+(2.91*f if large else .21*f+2.70*match)
             hand=m+v(side*sin(ang),cos(ang))*80*s
             tube(d,[a,m,hand],(38 if large else 26)*s,c)
             ball(d,hand,18*s,c)
@@ -213,6 +215,7 @@ def chain(d,i):
     floor(d,1330)
     u=pulse(i,12,26,46)
     pose(d,i,154,1.15,.26+.69*u,.09+.34*u,[v(224,1068),v(258+84*u,1105+39*u)])
+    if i==26:assert abs(258+84*u+15*1.15-(394-36))<2
     t=E((i-120)/9)
     d.rounded_rectangle((877,1288,981,1329),9,M)
     d.rounded_rectangle((890,1264+22*t,968,1295),9,W)
@@ -242,6 +245,7 @@ def chain(d,i):
         a=angles[j]
         e=v(sin(a),-cos(a));w=v(cos(a),sin(a))
         p=v(394+j*62,1330)
+        if j==6 and i>=120:assert abs(1330-202/tan(a)-(1264+22*t))<2
         poly(d,[p,p-w*36,p-w*36+e*h,p+e*h],W)
         for n in (0.21,.34,.67,.80):ball(d,p-w*18+e*h*n,5,K)
         tube(d,[p-w*34+e*h*.5,p-w*2+e*h*.5],3,K)
