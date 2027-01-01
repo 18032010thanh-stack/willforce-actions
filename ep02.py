@@ -12,49 +12,7 @@ def floor(d,y,x=0,b=1080):
     d.line((x,y,b,y),'#808080',3)
     for j in range(4):
         d.line((x,y+9+j*5,b,y+9+j*5),'#242424',1)
-def flag(d,x,y,i,h=242):
-    tube(d,[(x,y),(x,y-h)],6,'#a8a8a8')
-    ball(d,(x,y-h),6,W)
-    edge=[(x+j,y-h+9+sin(j/23-i*.15)*j*.09) for j in range(0,116,3)]
-    poly(d,edge+[(a,b+66-.25*(a-x)) for a,b in edge[::-1]],W)
-def limb(d,a,b,l,side,w,c):
-    m=ik(a,b,l,side)
-    assert abs(hypot(*(m-a))-l)<.001 and abs(hypot(*(m-b))-l)<.001
-    tube(d,[a,m,b],w+6,K);tube(d,[a,m,b],w,c)
-def actor(d,i,p,tilt,feet,arms,s=1,face=1,front=False):
-    # Coordinates relative to pelvis. Far side occluded by torso.
-    def P(u):return p+u*v(s*face,s)
-    sh=-rot(-tilt)*121
-    head=sh+v(6+18*tilt,-58)
-    for j in [0,1]:
-        c=W if j else '#a8a8a8'
-        side=2*j-1
-        if j:
-            tube(d,[p,P(sh)],43*s+5,K);tube(d,[p,P(sh)],43*s,W)
-            if front:tube(d,[P(sh-v(29,0)),P(sh+v(29,0))],31*s,W)
-        foot=feet[j]
-        end=P(foot)
-        limb(d,p,end,102*s,-side if front else -1,29*s,c)
-        toe=end+v((side if front else face)*26*s,3*s)
-        tube(d,[end+v(-3*s,3*s),toe],21*s,c)
-        a=sh+v(side*29 if front else 0,0)
-        arm=arms[j]
-        if isinstance(arm,tuple):
-            elbow=a+rot(arm[0])*80
-            hand=elbow+rot(arm[1])*80
-            pts=[P(a),P(elbow),P(hand)]
-            tube(d,pts,30*s,K);tube(d,pts,24*s,c)
-        else:
-            hand=arm
-            limb(d,P(a),P(hand),80*s,side if front else 1,24*s,c)
-        ball(d,P(hand),15*s,c)
-    h=P(head)
-    if not front:
-        for n in [0,1]:
-            tail=[h+v(-face*(32+t),6+n*10+.19*t+t*.17*sin(t*.068-i*.23+n))*s for t in range(0,60-n*13,4)]
-            tube(d,tail,7*s,'#bcbcbc')
-    helmet(d,h,43*s,W)
-    tube(d,[h+v(-41,0)*s,h+v(41,-5*face)*s],8*s,K)
+import hero
 M='#858585'
 def cap(d,txt,sub=''):
     title(d,txt,343)
@@ -64,13 +22,6 @@ def rays(d,p,r,u,n=9):
     for j in range(n):
         a=rot(j*2*pi/n)
         tube(d,[p+a*(r+u*30),p+a*(r+4+u*64)],6-4*u,W)
-def pose(d,i,x,s,bend,tilt,hands,y=1340):
-    hip=v(x+28*bend,y-s*(196-15*bend))
-    sh=hip+v(sin(tilt),-cos(tilt))*121*s
-    feet=[(v(x+a*s,y-14*s)-hip)/s for a in (54,-61)]
-    arms=[(h-hip)/s for h in hands]
-    actor(d,i,hip,tilt,feet,arms,s)
-    return sh
 def boxing(d,i):
     hits=[9,20,31,45,56,67,81,92,103,115,126,137,151]
     d.rectangle((-1600,1340,2800,3000),"#161616")
@@ -102,12 +53,10 @@ def boxing(d,i):
         for n in range(68):
             p=v(694,922)+rot(rng.random()*6.28)*(rng.uniform(5,14)*t+30)+v(0,t*t*.44)
             if p[1]<1330:ball(d,p,max(.1,7-t*.21),W)
-    bend=.42+.51*u+.19*prep
-    tilt=.10+.23*u-.11*prep
-    gloves=[v(477,845),v(434,899)]
     which=hits.index(j)%2
-    gloves[which]=mix(gloves[which]-v(28,0)*prep,v(550,894),u)
-    pose(d,i,276,1.54,bend,tilt,gloves)
+    model=hero.boxer(u,which,i)
+    model.paint(d)
+    gloves=[model.hand(0),model.hand()]
     for a,h in enumerate(gloves):
         c=W if a else '#adadad'
         d.rounded_rectangle((*tuple(h-v(43,0)),*tuple(h+v(6,36))),10,c,K,4)
@@ -118,7 +67,7 @@ def boxing(d,i):
         for a in [-.46,0,.46]:
             r=rot(a)
             for side in [-1,1]:
-                p=v(590,894)+side*r*(55+(i-j)*10)
+                p=v(590,gloves[which][1])+side*r*(55+(i-j)*10)
                 tube(d,[p,p+side*r*(34-4*(i-j))],5,W)
 def sprout(d,i):
 
@@ -178,13 +127,15 @@ def basket(d,i):
             tube(d,[(x,702),(832+(x-832)*.65+a*17,759),(832+(x-832)*.64,808+15*pulse(i,154,158,165))],3,M)
     u=E((t+7)/7)-E((t-8)/14)
     b=pulse(t,-11,-7,1)
-    p=mix(v(463,868+48*b),v(458,690),u)
-    hands=[p+v(-38,-6),p+v(-9,38)]
-    pose(d,i,282,1.52,.18+.78*b,.16+.04*u,hands)
+    model=hero.shooter(u,b)
+    model.paint(d)
+    p=model.hand()+v(5,-40)
+    launch=hero.shooter(1,0).hand()+v(5,-40)
+    catch=hero.shooter(0,0).hand()+v(5,-40)
     if t>=0:
         end=[704,970,832][shots.index(j)]
         a=t/22
-        p=v(458+(end-458)*a,690+12*a-730*a*(1-a))
+        p=mix(launch,v(end,702),a)-v(0,730*a*(1-a))
         if j!=130:
             hit=22 if j==22 else 18
             rebound=41 if j==22 else 43
@@ -194,7 +145,7 @@ def basket(d,i):
                 p=mix(wall,v(570,1297),z)-v(0,205*z*(1-z))
             if t>=34:
                 z=(t-34)/(rebound-34)
-                p=mix(v(570,1297),v(463,868),z)-v(0,285*z*(1-z))
+                p=mix(v(570,1297),catch,z)-v(0,285*z*(1-z))
             if t==hit:assert abs(p[0]-(749 if j==22 else 921))<=45
         elif t>=34:
             z=t-34
@@ -231,14 +182,9 @@ def opponent(d,i):
     if i<151:
         if i<57:return
         c=(2+round(55*E((i-57)/36)),)*3
-        tube(d,[(1100,1250),(1030,864),(1030,551)],136,c)
-        for a in [-1,1]:
-            tube(d,[(1030,901),(1030+a*140,1110),(1030+a*185,1330)],100,c)
-            tube(d,[(1030,560),(1030+a*185,778),(1030+a*239,534)],81,c)
-            ball(d,(1030+a*241,509),71,c)
-        ball(d,(1030,367),139,c)
-        tube(d,[(887,357),(1171,374)],22,K)
-        tube(d,[(1148,371),(1279,395),(1334,376)],18,c)
+        rival=hero.stance(1082,1340,3.58,.55,7,0,15,(48,150),(11,157))
+        rival.facing=-1
+        rival.paint(d,c,c,shadow=True)
     else:
         t=i-151
         for _ in range(760):
@@ -302,28 +248,18 @@ def books(d,i):
         def P(r,h):return v(x+a*r,y-h)
         tube(d,[P(-81,12),P(-81,280)],15,'#797979')
         tube(d,[P(17,10),P(17,132),P(-91,132)],19,'#797979')
-        p=P(-38,160)
-        shoulder=P(-21 if j else 11,279 if j else 269)
-        head=shoulder+v(a*(14 if j else 32),-56+3*sin(.14*i))
-        tube(d,[p,P(67,156),P(89,12),P(117,12)],26,W)
-        tube(d,[p,shoulder],42,W)
-        helmet(d,head,43,W)
-        tube(d,[head+v(-a*41,-10),head+v(a*41,9)],7,K)
-        tube(d,[head+v(-a*40,-10),head+v(-a*89,-5)],6,M)
+        reader=hero.seated(x,y,a,j,i)
+        reader.paint(d)
         if j:
+            mid=P(78,205)
             for n in [-1,1]:
-                h=P(93+n*48,222)
-                limb(d,shoulder,h,90,n,20,W)
-            mid=P(93,210)
-            for n in [-1,1]:
-                poly(d,[mid,P(93+n*58,232),P(93+n*58,280),P(93,258)],'#dedede' if n<0 else W)
-                tube(d,[mid,P(93+n*58,232)],8,'#797979')
+                poly(d,[mid,P(78+n*56,232),P(78+n*56,280),P(78,258)],'#dedede' if n<0 else W)
+                tube(d,[mid,P(78+n*56,232)],8,'#797979')
             turn=cos(pi*(i%15)/15)
-            tube(d,[P(93,258),P(93+57*turn,284+19*(1-abs(turn)))],5,'#bcbcbc')
+            tube(d,[P(78,258),P(78+57*turn,284+19*(1-abs(turn)))],5,'#bcbcbc')
         else:
-            h=P(118,233+6*sin(i*.25))
-            limb(d,shoulder,h,74,1,22,W)
-            b=h+v(4,-28)
+            h=reader.hand()
+            b=h+v(11,-26)
             d.rounded_rectangle((*tuple(b-v(21,36)),*tuple(b+v(21,36))),8,'#333333',W,4)
             for n in range(3):
                 yy=b[1]-22+(n*15+i*3)%45
@@ -387,13 +323,11 @@ def chain(d,i):
     floor(d,base)
     view=View(d,z,left,base-1330*z)
     u=pulse(i,12,26,43)
-    if z>.083:
-        pose(view,i,154,1.15,.26+.69*u,.09+.34*u,[v(224,1068),v(258+84*u,1105+39*u)],1330)
-    else:
-        x=left+154*z
-        tube(d,[(x,base-370*z),(x,base-5*z)],max(1,46*z),W)
-        ball(d,(x,base-426*z),max(1,54*z),W)
-    if i==26:assert abs(342+15*1.15-(394-.172*209))<2
+    person=hero.push(u)
+    person.paint(view)
+    if i==26:
+        assert abs(person.hand()[0]+9.5*person.scale-(394-.172*209))<.01
+        assert 1121<person.hand()[1]<1330
     sx=left+z*(X[-1]+H*.84);r=H*z
     if sx<1450:
         top=base-r*.84/tan(max(1.276,q[-1]))

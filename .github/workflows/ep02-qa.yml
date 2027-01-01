@@ -1,7 +1,7 @@
-name: EP02 City motion QA
+name: EP02 Focus Hero motion QA
 on:
   push:
-    branches: [qa/ep02-city]
+    branches: [qa/ep02-focushero]
 permissions:
   contents: write
 jobs:
