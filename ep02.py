@@ -292,7 +292,7 @@ def books(d,i):
                 b=y+30*n
                 if b>=1450:break
                 l=x-146+8*sin(n*4)
-                d.rounded_rectangle((l,b,l+299,min(1450,b+29)),4,['#888888','#414141','#aaaaaa'][n%3])
+                d.rectangle((l,b,l+299,min(1450,b+29)),['#888888','#414141','#aaaaaa'][n%3])
                 d.line((l+21,b+3,l+21,min(b+25,1450)),K,4)
                 if b<1436:d.line((l+65,b+13,l+215,b+13),K,3)
         a=1-2*j
@@ -410,6 +410,20 @@ def chain(d,i):
         d.line([tuple(t) for t in pts+[p]],K,max(1,round(h*.006)))
         for m in [.19,.32,.68,.81]:ball(d,p-w*h*.086+e*h*m,h*.024,K)
         tube(d,[p-w*h*.156+e*h*.5,p-w*h*.016+e*h*.5],max(1,h*.012),K)
+    if i>=165:
+        rng=random.Random(173)
+        for n in range(49):
+            t=i-165
+            xx=sx+rng.uniform(-11,11)*t
+            yy=base-27-rng.uniform(4,17)*t+t*t*.32
+            if yy<base and t<44:ball(d,(xx,yy),max(1,4-t*.1),G)
+        if i>=178:
+            glow=d._image
+            small=glow.resize((270,480))
+            mask=ImageChops.subtract(small.getchannel(0),small.getchannel(2))
+            mask=mask.filter(ImageFilter.GaussianBlur(4))
+            light=Image.merge('RGB',(mask,mask.point(lambda x:x*.65),mask.point(lambda x:x*.2)))
+            glow.paste(ImageChops.add(glow,light.resize(glow.size)))
     if i<78:title(d,'ONE SMALL PUSH')
     if i>=181:
         label(d,540,304,'SMALL ACTIONS.',W,50,5)
