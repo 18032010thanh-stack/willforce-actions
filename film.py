@@ -12,8 +12,9 @@ def image(k,i):
 def qa():
     # Run all pose calculations, skipping rasterization of backgrounds and rocks.
     probe=art.ImageDraw.Draw(Image.new("RGB",(160,160)))
-    sky,rock=art.sky,art.rock
+    sky,rock,ramp=art.sky,art.rock,art.ramp
     art.sky=lambda n:Image.new('RGB',(1,1))
+    art.ramp=art.sky
     art.rock=lambda *args:None
     for k,n in enumerate([203,197,209,171,234]):
         assert n==bounds[k+1]-bounds[k]
@@ -28,7 +29,7 @@ def qa():
                 for side in [0,1]:scale.pose(i,side)
                 assert abs(art.np.linalg.norm(scale.pans(i)[0]-scale.pans(i)[1])-114)<1e-5
             else:[art.gym,art.hills,art.summit][k-2](i)
-    art.sky,art.rock=sky,rock
+    art.sky,art.rock,art.ramp=sky,rock,ramp
     assert int(subprocess.check_output(['ffprobe','-v','error','-show_entries','stream=duration_ts','-of','csv=p=0','full.flac']))==1014*1470
     print('1014 frame states and soundtrack passed')
 if __name__=='__main__':
