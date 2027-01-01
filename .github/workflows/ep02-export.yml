@@ -1,7 +1,7 @@
-name: EP02 Small Actions Big Impact • 540p preview • 1014 frames
+name: EP02 Focus Hero • 540p preview • 1014 frames
 on:
   push:
-    branches: [render/ep02-city540]
+    branches: [render/ep02-focushero]
 permissions:
   contents: write
 jobs:
@@ -13,9 +13,9 @@ jobs:
           fetch-depth: 2
       - name: Match visually reviewed revision
         run: |
-          test "$(git rev-parse HEAD^)" = fdee2ec01f9a3f98cde7f49d00e916269ab29f2b
+          test "$(git rev-parse HEAD^)" = c9e04b455366dc4d71ae064d581ed1a17d0070c5
           git diff --exit-code HEAD^ HEAD -- '*.py' '*.flac'
-          git ls-remote --exit-code origin refs/heads/motion-fdee2ec01f9a3f98cde7f49d00e916269ab29f2b
+          git ls-remote --exit-code origin refs/heads/motion-c9e04b455366dc4d71ae064d581ed1a17d0070c5
       - name: Install dependencies
         run: |
           sudo apt-get update -qq
@@ -45,7 +45,7 @@ jobs:
           PY
       - name: Publish direct MP4
         run: |
-          git switch --orphan video-ep02-city540
+          git switch --orphan video-ep02-focushero
           git add EP02-540.mp4
-          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m 'EP02 Small Actions Big Impact'
-          git push origin HEAD:refs/heads/video-ep02-city540
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m 'EP02 Focus Hero'
+          git push origin HEAD:refs/heads/video-ep02-focushero
