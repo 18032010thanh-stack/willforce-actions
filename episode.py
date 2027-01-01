@@ -97,9 +97,13 @@ def bridge(d,i):
             def post(j):return path(j,s)-v(0,100*z*t/(1+.036*t*j))
             tube(d,[path(a,s),post(a)],max(1,6*t*z),M)
             tube(d,[post(a+l/4)+v(0,22*z*t*sin(pi*l/24)) for l in range(25)],max(1,3*z*t),M)
-    end=q+b*z*min(640,abs((y-q[1])/max(.01,b[1])))
+    target=path(3)
+    steady=E((i-45)/30)
+    angle=mix(atan2(b[1],b[0]),atan2(*(target-h.hand())[::-1]),steady)
+    b=v(cos(angle),sin(angle));n=v(-b[1],b[0]);q=h.hand()+38*z*b
+    end=q+b*mix(z*min(640,abs((y-q[1])/max(.01,b[1]))),hypot(*(target-q)),steady)
     for j in range(8):
-        w=z*(63-7*j)
+        w=z*(53-6*j)
         poly(d,[q+n*z*10,q-n*z*10,end-n*w,end+n*w],warm(38+13*j))
     h.paint(d)
     tube(d,[h.hand()-18*z*b,q],16*z,M)
@@ -121,13 +125,13 @@ def rail(d,i):
     if u>.1:
         halo(d,a,b-106,410,104)
         for j in range(27):
-            x=a+((j*163)%436)-218;y=b+58-(j*113)%92
-            ht=53+(j*71)%121;w=17+j%5*6
+            x=a+((j*163)%408)-218;y=b+58-(j*113)%92
+            ht=58+(j*71)%116;w=17+j%5*6
             d.rectangle((x-w,y-ht,x+w,y),'#222222','#777777',2)
             for k in range(4):
                 for l in range(int(ht//14)):
                     if (k*7+l*13+j)%5<3:
-                        d.rectangle((x-w+5+k*w*.45,y-ht+5+l*14,x-w+9+k*w*.45,y-ht+11+l*14),G)
+                        d.rectangle((x-w+5+k*w*.45,y-ht+5+l*14,x-w+11+k*w*.45,y-ht+11+l*14),G)
         poly(d,[(0,b),(a+230,b),(a+269,b+96),(a+119,b+98),(a+55,b+172),(0,b+248)],'#262626')
         for m in range(30):
             x=607+(m*109)%451;y=edge[1]+(i*3+m*41)%700-510
@@ -230,15 +234,15 @@ def valley(d,i):
                 f=min(1,(i-t+1)*1.3/m)
                 pts.append(v(wall+f*(m*(12+6*j)+12*sin(4*m)),y0+s*f*(m*(11+9*j)+17*cos(4*m+j))))
             if i<159:tube(V,pts,6,G if i-t<5 or reveal>.38 else K)
-        if i-t<26:
+        if i-t<21:
             f=(i-t)/26
             for m in range(23):
-                ball(V,v(wall-8-(40+8*m)*f,y0+(m-15)*24*f+366*f*f),2+7*(1-f),G if m%3 else W)
+                ball(V,v(wall-8-(124+102*sin(m*11))*f,y0+(m-15)*26*f+366*f*f+f*71*cos(17*m)),1+7*(1-f)**2,G if m%3 else W)
     if i>=158:
         f=(i-158)/26
         for j in range(42):
             a=2.4*j
-            center=v(wall+37+f*(390+260*cos(a)),y0+f*860*sin(a)+346*f*f)
+            center=v(wall+37+f*(295+248*cos(a)+143*sin(31*j)),y0+f*(674+220*cos(j*9))*sin(a)+346*f*f)
             poly(V,[center+rot(a+f*6+k*1.57)*(13+j%7*4) for k in range(4)],gray(45+j%8*9))
     h.paint(V);tube(V,[p-246*b,p],20,'#bbbbbb')
     poly(V,[p+s*39*b+r*63*n for s,r in [(-1,-1),(1,-1),(1,1),(-1,1)]],W)
@@ -300,7 +304,7 @@ touch=builder(19).hand()
 dy=-touch[1]-9
 def crown(i):
     u=E((i-179)/27)
-    return hero.stance(0,0,5,.14-.1*u,8-9*u,0,17-27*u,(-14-26*u,15-30*u),(24+107*u,18+137*u))
+    return hero.stance(0,0,6.5,.14-.1*u,8-9*u,0,17-27*u,(-14-26*u,15-30*u),(24+107*u,18+137*u))
 def site(j):
     start=0
     for row,N in enumerate(rows):
@@ -310,7 +314,7 @@ def site(j):
         start+=N
 sites=[site(j) for j in range(count)]
 def phase(i,j):
-    return i-(5-j)*19 if j in (4,5) else i-63-(j*37)%67
+    return i-(5-j)*44 if j in (4,5) else i-63-(j*37)%67
 def bricks(i,j):
     t=phase(i,j);h=builder(t)
     origin,f,row=sites[j]
@@ -319,11 +323,13 @@ def bricks(i,j):
     return h,p+v(-40*f,9)
 def camera(i):
     # Smooth exponential dolly with a final drift toward the summit.
-    zoom=4.6*exp(-.89*E((i-8)/44)-.63*E((i-41)/38)-1.68*E((i-67)/51)-1.375*E((i-105)/54)+.109*E((i-184)/43))
-    aim=sites[5][0]+v(107,-68)
-    aim+=v(-110,-59)*E((i-17)/38)
-    aim+=v(-197,0)*pulse(i,45,74,94)
-    aim=aim*(1-E((i-72)/66))+v(0,-dy*(count*.54+21*E((i-172)/50)))*E((i-72)/66)
+    zoom=3.8*exp(-.70*E((i-8)/44)-.63*E((i-41)/38)-1.68*E((i-67)/51)-1.375*E((i-105)/54)+1.14*E((i-186)/37))
+    aim=sites[5][0]+v(107,-101)
+    aim+=v(-110,-35)*E((i-17)/38)
+    aim+=v(-235,0)*pulse(i,32,63,91)
+    aim[0]*=1-E((i-91)/49)
+    aim[1]=mix(aim[1],-dy*count*.54,E((i-88)/57))
+    aim[1]=mix(aim[1],-count*dy+1000,E((i-186)/37))
     return zoom,aim
 def stairs(d,i):
     z,aim=camera(i)
@@ -334,7 +340,7 @@ def stairs(d,i):
     if i>100:
         halo(d,sx,sy+101-227*rise,550,160*rise)
         stars(d,i,E((i-123)/57))
-        ball(d,v(sx,sy+101-227*rise),123+64*rise,G)
+        ball(d,v(sx,sy+101-227*rise),123+52*rise+52*E((i-186)/37),G)
         for j in range(3):
             ridge(d,sy+353+190*j,181+j*35,2+j*3+.004*i,gray(17+9*j))
         for s in [-1,1]:
@@ -359,34 +365,44 @@ def stairs(d,i):
         h,p=bricks(i,j)
         t=phase(i,j)
         hot=E((wave-j)/5)
-        c=G if hot else W
+        c=G if hot else gray(246-137*E((i-99)/50))
         def slab(a,b,y,H,color):
             if a>b:a,b=b,a
             V.rectangle((a,y,b,y+H),color)
         L=o[0]-f*(dx-touch[0]+40)
         R=o[0]+f*(touch[0]-40)
-        slab(L,R,o[1],dy*1.9,'#343434')
-        slab(L,R,o[1],max(8,1.3/z),G if hot else '#ababab')
-        if t<19:
-            slab(o[0]+f*252,o[0]+f*dx,o[1]-dy,dy,'#363636')
+        # Leave a true socket for the brick carried by the previous builder.
+        A=L+172*f if j and sites[j-1][2]==row else L
+        slab(L,R,o[1]+dy,dy,'#282828')
+        slab(A,R,o[1],dy,'#303030')
+        slab(A,R,o[1],max(8,1.7/z),G if hot else gray(163-81*E((i-100)/51)))
+        if not j or sites[j-1][2]!=row:
+            slab(L,R,o[1],9,M)
         if i<194:
             alpha=1-E((i-157-19*j/count)/18)
             if alpha>0:h.paint(V,gray(25+230*alpha),gray(25+147*alpha))
         slab(p[0],p[0]+172*f,p[1],dy,c)
         if t>=19 and t<30 and z>.19:rays(V,p+v(83*f,dy),68,(t-19)/11,8)
-        if 0<wave-j<4:ball(d,v(x,y),5+4*sin(j),G)
+        if 0<wave-j<8:
+            for m in range(3):
+                a=(wave-j)/8
+                ball(d,v(x+16*sin(m*3+j),y-a*(19+22*m)),(1-a)*5+1,G)
+            ball(d,v(x,y),6,W)
     if sy>-500:
         V.line((-2280,top[1],2280,top[1]),W,44)
         h=crown(i);h.origin=top
-        h.paint(V)
+        for k in range(8):
+            h.origin=top+rot(k*pi/4)*max(22,2.4/z)
+            h.paint(V,K,K)
+        h.origin=top;h.paint(V)
         if i>=193 and i<218:rays(d,v(sx,sy-93),164,(i-193)/25,21)
     if i>103:
         for k in range(5):
             for s in [-1,1]:
                 x=540+s*(294+55*sin(i*.017+k));y=sy+210+143*k
                 for n in range(8):
-                    xx=x+s*37*n;yy=y+7*sin(n*8+k)
-                    rr=11+16*abs(sin(n+3*k))
+                    xx=x+s*37*n;yy=y+13*sin(n*8+k)
+                    rr=15+29*abs(sin(n+3*k))
                     d.ellipse((xx-72,yy-rr,xx+72,yy+rr),gray(42+12*sin(k+n)))
 @cache(1)
 def shade():
@@ -396,15 +412,16 @@ def shade():
 def image(k,i):
     im=sky(1).copy();d=ImageDraw.Draw(im)
     [bridge,rail,valley,weight,stairs][k](d,i)
-    if k:
-        im=Image.composite(im,sky(1),shade());d=ImageDraw.Draw(im)
+    if k and (k!=4 or i>=25):
+        mask=shade() if k!=4 or i>=37 else shade().point([round(255+(x-255)*E((i-25)/12)) for x in range(256)])
+        im=Image.composite(im,sky(1),mask);d=ImageDraw.Draw(im)
         if k==1:header(d,'SPEED?' if i<99 else 'DIRECTION.')
         if k==2:
             if i<87:header(d,'NOTHING IS CHANGING.')
             if 122<=i<171:header(d,'ONE MORE.')
         if k==3 and i>=107:header(d,'LET GO.')
         if k==4:
-            if i<95:header(d,'JUST ANOTHER DAY.')
+            if 37<=i<95:header(d,'JUST ANOTHER DAY.')
             if i>=158:
                 label(d,540,260,'BUILT BY EVERY',W,38,6)
                 label(d,540,339,'YESTERDAY.',G,68,5)
