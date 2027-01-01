@@ -59,15 +59,17 @@ def boxer(u,lead,time):
     s=2.1
     target=550-108*s*cos(radians(12))
     shift=(target-276)/s-89*sin(radians(13))
-    angles=[(43,138),(12,144)]
+    angles=[(49,153),(12,144)]
     a,b=angles[lead]
     angles[lead]=(a+(78-a)*u,b+(102-b)*u)
     return stance(276,1340,s,.37+.35*u+.045*sin(time*.21),6+7*u,shift*u,17+9*u,*angles)
-def shooter(u,b):
+def shooter(u,b,release=0,rest=0):
+    far=(48+90*u-64*rest,147+26*u-139*rest)
+    near=(26+90*u+14*release-31*rest,117+54*u-74*release-103*rest)
     return stance(282,1340,2.04,.17+.82*b,10+6*b-6*u,2*b,17+5*b-21*u,
-        (48+90*u,147+26*u),(26+90*u,117+54*u))
+        far,near)
 def push(u):
     s=1.54
     dx=(394-.172*209-9.5*s-154)/s-89*sin(radians(29))-54*(sin(radians(23))+sin(radians(55)))
     return stance(154,1330,s,.26+.73*u,6+23*u,dx*u,15+19*u,
-        (-19-17*u,12-18*u),(13+10*u,86-31*u))
+        (-35-38*u,8-20*u),(13+10*u,86-31*u))

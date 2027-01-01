@@ -31,3 +31,17 @@ for k in range(5):
         x,y=250*(n%3),444*(n//3)
         sheet.paste(src.crop((x,y,x+250,y+444)).resize((202,359)),(202*k,359*row))
 sheet.save('sequence-review.jpg',quality=95)
+# A reusable pose sheet, drawn by the exact same puppet as the film.
+import hero
+from PIL import ImageDraw
+sheet=Image.new("RGB",(1200,860),"black")
+d=ImageDraw.Draw(sheet)
+poses=[hero.stance(0,0,1,.14,15,0,26,(57,181),(13,210)),
+       hero.boxer(0,1,0),hero.boxer(1,1,0),hero.shooter(1,0),
+       hero.seated(0,0,1,True,0),hero.seated(0,0,1,False,0),
+       hero.push(0),hero.push(1)]
+for j,h in enumerate(poses):
+    h.origin=hero.pt(107+300*(j%4),403+420*(j//4))
+    h.scale=1.19
+    h.paint(d)
+sheet.save('sequence-hero.jpg',quality=96)

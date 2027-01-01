@@ -30,7 +30,6 @@ def boxing(d,i):
     floor(d,1340)
     j=min(hits,key=lambda h:abs(h-i))
     u=pulse(i,j-4,j,j+5)
-    prep=pulse(i,j-5,j-4,j)
     z=sum((1.65 if h==151 else 1)*max(0,sin((i-h)*pi/(21 if h==151 else 10)))*exp(-(i-h)*.043) for h in hits if 0<=i-h<(21 if h==151 else 10))
     x=694+67*z
     for a in [-64,64]:
@@ -127,7 +126,7 @@ def basket(d,i):
             tube(d,[(x,702),(832+(x-832)*.65+a*17,759),(832+(x-832)*.64,808+15*pulse(i,154,158,165))],3,M)
     u=E((t+7)/7)-E((t-8)/14)
     b=pulse(t,-11,-7,1)
-    model=hero.shooter(u,b)
+    model=hero.shooter(u,b,pulse(t,0,5,17),E((t-22)/17) if j==130 else 0)
     model.paint(d)
     p=model.hand()+v(5,-40)
     launch=hero.shooter(1,0).hand()+v(5,-40)
