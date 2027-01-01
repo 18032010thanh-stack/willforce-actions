@@ -116,7 +116,10 @@ def gym(i):
                 d.rounded_rectangle((a-8,y-h,a+8,y+h),6,'#293748',c,2)
             root=sh+v(s*(31+growth*21),0)
             hand=v(x+s*115,y)*(1-rest)+(hip+v(s*67,-7))*rest
-            elbow=ik(root,hand,106,-s if not j else s)
+            elbow=ik(root,hand,106,s)
+            if not j:
+                # Rotate the elbow pole out of plane as the grip is released.
+                elbow=elbow*(1-rest)+ik(root,hand,106,-s)*rest
             tube(d,[root,elbow,hand],37+growth*14,ink)
             tube(d,[root,elbow,hand],29+growth*14,c)
             ball(d,hand,19+growth*6,c)
@@ -161,11 +164,13 @@ def climber(d,q,r,u,phase,c,fn,walking=0):
     tangent=v(1,slope)/hypot(1,slope)
     up=v(tangent[1],-tangent[0])
     hip=base+r*(.63*up+.13*tangent)
+    if tangent[1]>.3:hip[0]-=.24*r
     center=q-r*u
     direction=center-hip
     length=np.linalg.norm(direction)
     reach=direction/max(length,.01)
     sh=hip+reach*min(.62*r,max(.39*r,length-.37*r))
+    sh[1]=min(sh[1],hip[1]-.34*r)
     sh=sh*(1-walking)+(hip+v(.05,-.63)*r)*walking
     for s in [-1,1]:
         ax=x+.32*r*s*cos(phase)*tangent[0]
@@ -206,7 +211,7 @@ def hills(i):
         def basis(x):
             u=v(1,(fn(x+1)-fn(x-1))/2)
             return u/np.linalg.norm(u)
-        r=94
+        r=88
         u=basis(x)
         q=v(x,fn(x))+r*v(u[1],-u[0])
         rock(im,q,r,j)
@@ -236,7 +241,7 @@ def summit(i):
         im=ImageChops.add(im,sun.resize(im.size))
         d=ImageDraw.Draw(im)
         ball(d,(725,788),206*sunrise,'#fff4ca')
-    fade=1-ease((i-139)/42)
+    fade=1-ease((i-158)/27)
     if fade:
         crowd=im.copy()
         pen=ImageDraw.Draw(crowd)
@@ -254,8 +259,8 @@ def summit(i):
                 abandon=ease((i-time)/14)
                 climber(pen,q-u*abandon*min(450,max(0,i-time)*3),r,u,i*.24,'#889eb2',track,abandon)
                 if 0<=i-time<19:
-                    tx=max(144,min(930,a-87))
-                    h=q[1]-r
+                    tx=540
+                    h=477
                     pen.rounded_rectangle((tx-141,h-62,tx+141,h-14),10,ink)
                     label(pen,tx,h-39,msg,ice,27)
         im=Image.blend(im,crowd,fade*.84)
@@ -269,6 +274,6 @@ def summit(i):
     bx=x+release*310
     ba=atan((fn(bx+1)-fn(bx-1))/2)
     rock(im,v(bx,fn(bx))+r*v(sin(ba),-cos(ba)),r,True)
-    climber(d,q+v(135,0)*release,r,u,min(207,i)*.22,gold,fn,release)
+    climber(d,q+v(135,0)*release,r,u,min(200,i)*.22*(1-release)+2*pi*7*release,gold,fn,release)
     if i>=205:label(d,540,489,'THIS CLOSE',gold,47,6)
     return im
