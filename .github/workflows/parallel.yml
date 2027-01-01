@@ -1,0 +1,76 @@
+name: Parallel 540p previews
+on:
+  push:
+    branches: [batch/preview-540]
+permissions:
+  contents: write
+jobs:
+  preview:
+    name: ${{ matrix.film }}
+    strategy:
+      fail-fast: false
+      matrix:
+        film: [chau-cay-2d, chau-cay-bam-khung, focus-ik, scale-ik, full-hd-ik, full-hd-ik-v2, classic-5-scenes, ep02, ep02-still, ep02-city540]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      FILM: ${{ matrix.film }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: render/${{ matrix.film }}
+      - name: Dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg fonts-dejavu-core python3-pil python3-numpy
+          if [[ "$FILM" == chau-cay-bam-khung ]]; then sudo apt-get install -y python3-opencv; fi
+          if [[ "$FILM" == full-hd-ik ]]; then
+            python3 -m pip install --python-version 3.12 --only-binary=:all: --target "$RUNNER_TEMP/pil" pillow==11.3.0
+            echo "PYTHONPATH=$RUNNER_TEMP/pil" >> "$GITHUB_ENV"
+          fi
+      - name: Render unchanged source to 540x960
+        run: |
+          if [[ "$FILM" == chau-cay-bam-khung ]]; then
+            /usr/bin/python3 edit/garage.py
+            ffmpeg -v error -i Chau-cay-va-dung-cu.mp4 -vf scale=540:960:flags=lanczos -c:v libx264 -crf 16 -pix_fmt yuv420p -movflags +faststart -c:a copy "$RUNNER_TEMP/preview.mp4"
+          else
+            /usr/bin/python3 - <<'PY'
+          import os, subprocess, importlib
+          from PIL import Image
+          name=os.environ['FILM']
+          fps='30'
+          sound='full.flac'
+          if name=='chau-cay-2d':
+              import film
+              fps='30000/1001'
+              sound='original.m4a'
+              images=(film.world(i*1001/30000) for i in range(1373))
+          elif name in ('focus-ik','scale-ik'):
+              mod=importlib.import_module(name.split('-')[0])
+              sound=mod.__name__+'.flac'
+              images=(mod.frame(i) for i in range(mod.COUNT))
+          else:
+              mod=importlib.import_module('ep02' if name.startswith('ep02') else 'film')
+              mod.qa()
+              images=(mod.image(k,i) for k in range(5) for i in range(mod.bounds[k+1]-mod.bounds[k]))
+          cmd=['ffmpeg','-v','error','-f','rawvideo','-pix_fmt','rgb24','-s','540x960','-r',fps,'-i','-','-i',sound,'-c:v','libx264','-crf','16','-pix_fmt','yuv420p','-movflags','+faststart']
+          cmd+=['-c:a','copy'] if sound.endswith('m4a') else ['-c:a','aac','-b:a','256k']
+          with subprocess.Popen(cmd+[os.environ['RUNNER_TEMP']+'/preview.mp4'],stdin=subprocess.PIPE) as proc:
+              for frame in images:
+                  proc.stdin.write(frame.convert('RGB').resize((540,960),Image.Resampling.LANCZOS).tobytes())
+              proc.stdin.close()
+              assert proc.wait()==0
+          PY
+          fi
+      - name: Check and publish separate MP4
+        run: |
+          file="$RUNNER_TEMP/preview.mp4"
+          ffmpeg -v error -xerror -i "$file" -f null -
+          test "$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 "$file")" = "540,960"
+          test "$(ffprobe -v error -select_streams a:0 -show_entries stream=codec_type -of csv=p=0 "$file")" = audio
+          git switch --orphan "batch540-$FILM"
+          cp "$file" preview.mp4
+          git add preview.mp4
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "540p $FILM"
+          git push origin HEAD
+          echo "[MP4](https://raw.githubusercontent.com/$GITHUB_REPOSITORY/batch540-$FILM/preview.mp4)" >> "$GITHUB_STEP_SUMMARY"
