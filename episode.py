@@ -136,6 +136,12 @@ def rail(d,i):
         for m in range(30):
             x=607+(m*109)%451;y=edge[1]+(i*3+m*41)%700-510
             d.line((x,y,x+22,y+63),'#222222',2)
+    # Near objects streak past the tracking camera, then recede into the gorge.
+    for m in range(48):
+        x=540+((m*97)%1320-660)*z/2.14
+        y=(m*277+front*3.6)%1900
+        if abs(x-540)<95 or abs(x-540)>532:
+            d.line((x,y,x,y+z*55),gray(4+(1-u)*54),max(1,int(z*1.5)))
     for j in range(2):
         for start,stop in ([(-1500,1450)] if j==0 else [(-1500,1040),(1440,2100)]):
             pts=[P(j,s) for s in range(start,stop+1,10)]
@@ -358,7 +364,7 @@ def stairs(d,i):
         for j in range(17):
             x=s*(2900+231*j);y=top[1]+j*dy*12
             poly(V,[(x,y),(x+s*1140,y+5800),(x-s*330,y+3720)],'#242424')
-    wave=count*E((i-152)/43)
+    wave=count*E((i-151)/39)
     for j,(o,f,row) in enumerate(sites):
         x,y=V.xy(o)
         if x < -550*z or x>1080+550*z or y<-400*z or y>1920+400*z:continue
@@ -382,20 +388,36 @@ def stairs(d,i):
             alpha=1-E((i-157-19*j/count)/18)
             if alpha>0:h.paint(V,gray(25+230*alpha),gray(25+147*alpha))
         slab(p[0],p[0]+172*f,p[1],dy,c)
-        if t>=19 and t<30 and z>.19:rays(V,p+v(83*f,dy),68,(t-19)/11,8)
+        if 19<=t<30 and z>.19:
+            for k in range(5):
+                dt=(t-19)/11
+                ball(V,p+v(f*(5+k*41),-sin(pi*dt)*(11+5*(k%2))),3*(1-dt),G)
+        if j and sites[j-1][2]!=row:
+            last=sites[j-1][0][0]-f*(touch[0]-40)
+            slab(last,L,o[1],max(8,1.7/z),G if hot else M)
         if 0<wave-j<8:
             for m in range(3):
                 a=(wave-j)/8
                 ball(d,v(x+16*sin(m*3+j),y-a*(19+22*m)),(1-a)*5+1,G)
             ball(d,v(x,y),6,W)
     if sy>-500:
-        V.line((-2280,top[1],2280,top[1]),W,44)
+        last=sites[-1][0][0]-touch[0]-132
+        V.line((last,top[1],2280,top[1]),M,44)
+        if i>=189:
+            arrival=E((i-189)/6)
+            V.line((last,top[1],last*(1-arrival),top[1]),G,72)
+            if i<205:
+                ball(d,v(sx+last*(1-arrival)*z,sy),7+9*pulse(i,189,195,205),W)
         h=crown(i);h.origin=top
         for k in range(8):
             h.origin=top+rot(k*pi/4)*max(22,2.4/z)
             h.paint(V,K,K)
         h.origin=top;h.paint(V)
-        if i>=193 and i<218:rays(d,v(sx,sy-93),164,(i-193)/25,21)
+        if 195<=i<220:
+            u=(i-195)/25
+            for m in range(25):
+                a=rot(m*2*pi/25)
+                tube(d,[v(sx,sy-124)+a*(211+u*57+r*(1-u)) for r in (0,20+21*(m%3))],3-2*u,G)
     if i>103:
         for k in range(5):
             for s in [-1,1]:
@@ -461,6 +483,7 @@ def qa():
         else:assert end[1]>cable(i-1)[1][1]
     for i in range(234):
         check(crown(i));check(builder(i))
+        if i==195:assert E((i-189)/6)==1 and E((i-151)/39)==1
         for j in range(count):
             h,p=bricks(i,j);t=phase(i,j)
             if t<=19:assert hypot(*(p-h.hand()))<42
