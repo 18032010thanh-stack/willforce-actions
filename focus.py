@@ -92,7 +92,8 @@ def frame(i):
     zoom=1+.59*(1-ease((t-.48)/2.77))
     surface=GROUND+110*(1-ease((t-.49)/2.91))
     center=270+87*(zoom-1)
-    im=Image.new('RGB',(1080,1920),(1,2,4))
+    import design as art
+    im=art.sky(1).copy()
     draw=ImageDraw.Draw(im)
     def project(p):
         return (round(540+(p[0]-center)*2*zoom),round(2*(surface+(p[1]-GROUND)*zoom)))
@@ -126,22 +127,27 @@ def frame(i):
         depth=26*ease((left-j-.17)/.29)
         contour.extend((x+u,GROUND+depth*sqrt(max(0,1-(u/12)**2))) for u in range(-12,13))
     contour.extend([(384,GROUND),(384,bottom-7),(390,bottom),(461,bottom),(468,bottom-7),(468,GROUND),(605,GROUND)])
-    polygon(contour+[(605,1100),(-50,1100)],(20,21,24))
-    draw.line([project(p) for p in contour],(105,106,109),2)
+    polygon(contour+[(605,1100),(-50,1100)],(14,27,43))
+    draw.line([project(p) for p in contour],(100,161,191),4)
     for j in range(24):
         y=GROUND+17+j*20
         start=80*sin(j*82)+30
-        path([(start,y),(start+150+80*cos(j),y)],.47,(27,28,31))
+        path([(start,y),(start+150+80*cos(j),y)],.47,(28,50,68))
     for x,y,v in STARS:
         if y>GROUND+30 and not 383<x<469:
             oval((x,y),.66,(v,v,v))
+    for layer in range(14):
+        y=GROUND+38+26*layer
+        for lo,hi in [(-30,384),(468,590)]:
+            pts=[(x,y+6*sin(x*.031+layer)+3*sin(x*.067)) for x in range(lo,hi,4)]
+            polygon(pts+[(x,z+7) for x,z in reversed(pts)],(21,39,57))
     if reveal:
         for h in range(0,275):
             v=int(8+reveal*(8+47*(h/275)**2))
             draw.line([project((385,GROUND+h)),project((467,GROUND+h))],(v,v,v+2),3)
     for origin,direction,pose,cycle in actors:
         legs,hip,shoulder,head,arms,tip,axis=pose
-        color=WHITE if direction==1 else (187,189,193)
+        color=(255,192,85) if direction==1 else (214,239,255)
         shadow=tuple(int(v*.71) for v in color)
         def world(p):
             return origin+p*vec(direction,1)
@@ -161,9 +167,9 @@ def frame(i):
         oval(world(arms[0][-1]),4.5,shadow)
         limb(arms[1],9,color)
         oval(world(head),14.8,DARK)
-        oval(world(head),13.2,color)
+        art.helmet(draw,project(world(head)),26*zoom,color)
         if direction==1:
-            polygon([(468,GROUND+1),(535,GROUND+1),(535,bottom+24),(468,bottom+24)],(20,21,24))
+            polygon([(468,GROUND+1),(535,GROUND+1),(535,bottom+24),(468,bottom+24)],(14,27,43))
             path([(468,GROUND),(468,bottom-7)],.65,(100,101,104))
         for j in range(9):
             age=cycle-j-.65
@@ -184,11 +190,11 @@ def frame(i):
         rng=random.Random(82)
         for j in range(440):
             x=rng.random()*540
-            if abs(x-428)>600*(t-4.47):
-                continue
+
             y=ORE+rng.gauss(0,3)
             a,b=project((x,y))
             radius=rng.randint(1,4)
+            if abs(x-428)>600*(t-4.47): continue
             glow.ellipse((a-radius,b-radius,a+radius,b+radius),255)
         for j in range(9):
             x=282-32*j
@@ -201,19 +207,5 @@ def frame(i):
         halo=light.filter(ImageFilter.GaussianBlur(10))
         halo=ImageChops.add(halo,halo)
         mask=ImageChops.add(halo,light)
-        im.paste(WHITE,(0,0,1080,1920),mask)
-    draw=ImageDraw.Draw(im)
-    for x,caption in [(302,'MULTITASKING'),(806,'FOCUS')]:
-        draw.text((x,365),caption,font=FONT,fill=WHITE,anchor='mm')
-    fade=1-ease((i-192)/10)
-    return im.point([int(k*fade) for k in range(256)]*3)
-
-if __name__=='__main__':
-    cmd=['ffmpeg','-v','error','-f','rawvideo','-pix_fmt','rgb24','-s','1080x1920','-r','30',
-         '-i','-','-i','focus.flac','-map','0:v','-map','1:a','-c:v','libx264','-crf','14',
-         '-pix_fmt','yuv420p','-c:a','aac','-b:a','256k','-movflags','+faststart','Focus-IK.mp4']
-    with subprocess.Popen(cmd,stdin=subprocess.PIPE) as encoder:
-        for n in range(COUNT):
-            encoder.stdin.write(frame(n).tobytes())
-        encoder.stdin.close()
-        assert encoder.wait()==0
+        im.paste((255,186,68),(0,0,1080,1920),mask)
+    return im

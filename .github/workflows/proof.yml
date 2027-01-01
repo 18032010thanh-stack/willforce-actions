@@ -1,0 +1,19 @@
+name: Review five scenes
+on:
+  push:
+    branches: [qa/trilogy]
+permissions:
+  contents: write
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg python3-pil python3-numpy fonts-dejavu-core
+          /usr/bin/python3 film.py proof
+          git switch --orphan stills-${GITHUB_SHA}
+          git add check*.jpg
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m 'Five QA sheets'
+          git push origin HEAD

@@ -5,8 +5,10 @@ import numpy as np
 from PIL import Image,ImageDraw,ImageFont,ImageFilter,ImageChops
 COUNT=197
 S=8
-W='#f2f2f4'
-G='#ffb510'
+W='#d7efff'
+goldwire='#ffcf77'
+ink='#080f1d'
+G='#ffbb43'
 font=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',60)
 def v(x,y): return np.array([x,y],float)
 def pt(p): return tuple(np.rint(S*np.array(p)).astype(int))
@@ -41,11 +43,13 @@ def pans(i):
     a=v(sqrt(57**2-tilt**2),-tilt)
     return [v(135,176.3)-a,v(135,176.3)+a]
 def frame(i):
-    im=Image.new('RGB',(270*S,175*S),(3,3,4))
+    import design as art
+    out=art.sky(2).copy()
+    im=out.crop((0,520,1080,1280)).resize((270*S,190*S))
     d=ImageDraw.Draw(im)
     light=Image.new('L',im.size)
     ld=ImageDraw.Draw(light)
-    def p(q): return pt(np.array(q)-v(0,145))
+    def p(q): return pt(np.array(q)-v(0,130))
     def box(q,w,h):return (*p(q-v(w,h)/2),*p(q+v(w,h)/2))
     def dot(q,r,c): d.ellipse(box(q,2*r,2*r),fill=c)
     def line(a,b,c,w):d.line([p(a),p(b)],fill=c,width=max(1,round(S*w)))
@@ -65,8 +69,10 @@ def frame(i):
         strip(-.45,-.28,'#fff695' if gold else '#ffffff')
     left,right=pans(i)
     mid=(left+right)/2
-    line(v(135,144),mid,W,.95)
-    line(left,right,'#cac9cd',.85)
+    line(v(135,129),mid,goldwire,.95)
+    line(left,right,goldwire,1.3)
+    dot(mid,5.4,goldwire)
+    dot(mid,4.4,ink)
     dot(mid,2.6,'#a26a12')
     dot(mid-v(.3,.4),1.7,'#ffc54c')
     for j,a in enumerate([left,right]):
@@ -74,7 +80,7 @@ def frame(i):
         for side in [-1,1]:line(a,q+v(side*23,0),'#99989b',.46)
         dot(a,1.25,'#b98321')
         d.ellipse(box(q,46,7),'#724311','#ffca56',3)
-        d.text(p(q+v(0,23)),['Your Words','Your Actions'][j],font=font,fill=W,anchor='mm')
+        dot(a,1.6,goldwire)
     for j,c in enumerate([W,G]):
         hip,sh,hand,elbow,back,bend=pose(i,j)
         for s in [-1,1]:
@@ -85,7 +91,7 @@ def frame(i):
         bone(sh,bend,c,4.1)
         bone(bend,back,c,4.1)
         bone(hip,sh,c,6)
-        dot(sh+(sh-hip)*.56,8.45,c)
+        art.helmet(d,p(sh+(sh-hip)*.56),8.45*S,c)
         bone(sh,elbow,c,4.35)
         bone(elbow,hand,c,4.35)
     for k,x in enumerate([-12,0,12,-12,0,12,-12]):
@@ -124,17 +130,7 @@ def frame(i):
         for radius,gain in [(4,.48),(15,.21)]:
             mask=light.filter(ImageFilter.GaussianBlur(S*radius)).point(lambda x:x*gain)
             im=ImageChops.add(im,Image.merge('RGB',(mask,mask.point(lambda x:x*.58),mask.point(lambda x:x*.05))))
-    out=Image.new('RGB',(1080,1920),(3,3,4))
-    out.paste(im.resize((1080,700),Image.Resampling.LANCZOS),(0,580))
-    ImageDraw.Draw(out).line((540,0,540,580),fill=W,width=4)
-    fade=min(1,(i+1)/14,(196-i)/15)
-    return out.point([round(3+(x-3)*fade) for x in range(256)]*3)
-if __name__=='__main__':
-    cmd=['ffmpeg','-v','error','-f','rawvideo','-pix_fmt','rgb24','-s','1080x1920','-r','30',
-         '-i','-','-i','scale.flac','-map','0:v','-map','1:a','-c:v','libx264','-crf','14',
-         '-pix_fmt','yuv420p','-c:a','aac','-b:a','256k','-movflags','+faststart','Scale-IK.mp4']
-    with subprocess.Popen(cmd,stdin=subprocess.PIPE) as encoder:
-        for n in range(COUNT):
-            encoder.stdin.write(frame(n).tobytes())
-        encoder.stdin.close()
-        assert encoder.wait()==0
+
+    out.paste(im.resize((1080,760),Image.Resampling.LANCZOS),(0,520))
+    ImageDraw.Draw(out).line((540,399,540,520),fill=goldwire,width=4)
+    return out
