@@ -1,7 +1,7 @@
-name: EP02 • Full HD • 1014 frames
+name: EP02 Start Today • Full HD • 1014 frames
 on:
   push:
-    branches: [render/ep02]
+    branches: [render/ep02-still]
 permissions:
   contents: write
 jobs:
@@ -13,9 +13,9 @@ jobs:
           fetch-depth: 2
       - name: Match visually reviewed revision
         run: |
-          test "$(git rev-parse HEAD^)" = e12839f1619480950b8736c25203ba09abb487ac
+          test "$(git rev-parse HEAD^)" = fc70abedc98dbf6c8fb26b3db791d4cd1ae54b4c
           git diff --exit-code HEAD^ HEAD -- '*.py' '*.flac'
-          git ls-remote --exit-code origin refs/heads/motion-e12839f1619480950b8736c25203ba09abb487ac
+          git ls-remote --exit-code origin refs/heads/motion-fc70abedc98dbf6c8fb26b3db791d4cd1ae54b4c
       - name: Install dependencies
         run: |
           sudo apt-get update -qq
@@ -33,7 +33,7 @@ jobs:
           PY
       - name: Publish direct MP4
         run: |
-          git switch --orphan video-ep02
+          git switch --orphan video-ep02-still
           git add EP02.mp4
-          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m 'EP02 Every Step Counts'
-          git push origin HEAD:refs/heads/video-ep02
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m 'EP02 Start Today'
+          git push origin HEAD:refs/heads/video-ep02-still
