@@ -73,6 +73,8 @@ def pose(d,i,x,s,bend,tilt,hands,y=1340):
     return sh
 def boxing(d,i):
     hits=[9,20,31,45,56,67,81,92,103,115,126,137,151]
+    d.rectangle((-1600,1340,2800,3000),"#161616")
+    d.line((-1600,1340,2800,1340),M,4)
     opponent(d,i)
     floor(d,1340)
     j=min(hits,key=lambda h:abs(h-i))
@@ -163,19 +165,19 @@ def sprout(d,i):
         ball(d,p,34*r,"#ca821f")
 def basket(d,i):
     history(d)
-    shots=[29,88,149]
+    shots=[22,76,130]
     j=min(shots,key=lambda n:abs(i-n))
     # Use previous shot for the entire flight
-    j=29 if i<70 else 88 if i<131 else 149
+    j=22 if i<63 else 76 if i<119 else 130
     t=i-j
     tube(d,[(994,1330),(994,558),(920,558)],22,'#585858')
     tube(d,[(921,473),(921,748)],14,W)
     for k in range(7):
         x=757+25*k
         for a in [-1,1]:
-            tube(d,[(x,702),(832+(x-832)*.65+a*17,759),(832+(x-832)*.64,808+15*pulse(i,173,177,184))],3,M)
-    u=E((t+10)/10)-E((t-8)/14)
-    b=pulse(t,-17,-10,1)
+            tube(d,[(x,702),(832+(x-832)*.65+a*17,759),(832+(x-832)*.64,808+15*pulse(i,154,158,165))],3,M)
+    u=E((t+7)/7)-E((t-8)/14)
+    b=pulse(t,-11,-7,1)
     p=mix(v(463,868+48*b),v(458,690),u)
     hands=[p+v(-38,-6),p+v(-9,38)]
     pose(d,i,282,1.52,.18+.78*b,.16+.04*u,hands)
@@ -183,17 +185,17 @@ def basket(d,i):
         end=[704,970,832][shots.index(j)]
         a=t/22
         p=v(458+(end-458)*a,690+12*a-730*a*(1-a))
-        if j!=149:
-            hit=22 if j==29 else 18
-            rebound=41 if j==29 else 43
-            wall=v(704,702) if j==29 else v(877,591)
+        if j!=130:
+            hit=22 if j==22 else 18
+            rebound=41 if j==22 else 43
+            wall=v(704,702) if j==22 else v(877,591)
             if t>=hit:
                 z=(t-hit)/(34-hit)
                 p=mix(wall,v(570,1297),z)-v(0,205*z*(1-z))
             if t>=34:
                 z=(t-34)/(rebound-34)
                 p=mix(v(570,1297),v(463,868),z)-v(0,285*z*(1-z))
-            if t==hit:assert abs(p[0]-(749 if j==29 else 921))<=45
+            if t==hit:assert abs(p[0]-(749 if j==22 else 921))<=45
         elif t>=34:
             z=t-34
             p=v(1036+16*z,1297-31*z+1.5*z*z)
@@ -205,7 +207,7 @@ def basket(d,i):
             for s in [-1,1]:
                 if not j2:tube(d,[p+e*x+v(-e[1],e[0])*s*(20+.012*x*x) for x in range(-26,27)],3,K)
     tube(d,[(749,702),(919,702)],11,"#d35742")
-    if 176<=i<189:rays(d,v(831,766),103,(i-176)/13)
+    if 157<=i<170:rays(d,v(831,766),103,(i-157)/13)
 
 class View:
     def __init__(self,d,z,x,y):
@@ -227,7 +229,8 @@ class View:
 def opponent(d,i):
     rng=random.Random(37)
     if i<151:
-        c='#393939'
+        if i<57:return
+        c=(2+round(55*E((i-57)/36)),)*3
         tube(d,[(1100,1250),(1030,864),(1030,551)],136,c)
         for a in [-1,1]:
             tube(d,[(1030,901),(1030+a*140,1110),(1030+a*185,1330)],100,c)
@@ -434,7 +437,7 @@ def image(k,i):
         t=E((i-57)/80)
         z=mix(1.23,.71,t)
         boxing(View(d,z,540-z*(485+194*t),1320-1340*z+37*t),i)
-        title(d,'SELF-DOUBT' if i<151 else 'BEAT YOUR DOUBT',265)
+        title(d,'SELF-DOUBT' if i<151 else 'BEAT YOUR DOUBT',289)
     elif k==1:
         down=E((i-42)/34);up=E((i-93)/45)
         z=1.57-.49*down+.13*up
@@ -442,9 +445,9 @@ def image(k,i):
         sprout(View(d,z,540-z*540,y-z*1020),i)
         title(d,'NO RESULTS?' if i<68 else 'GROWTH STARTS BELOW' if i<128 else 'GIVE IT TIME')
     elif k==2:
-        z=1-.704*E((i-172)/25)
+        z=1-.704*E((i-153)/25)
         basket(View(d,z,540-540*z,1320-1340*z),i)
-        title(d,'TAKE THE SHOT' if i<51 else 'MISS.' if i<81 else 'ADJUST.' if i<142 else 'TRY AGAIN.' if i<179 else 'THEY ONLY SEE THE WIN')
+        title(d,'TAKE THE SHOT' if i<44 else 'MISS.' if i<70 else 'ADJUST.' if i<122 else 'TRY AGAIN.' if i<162 else 'THEY ONLY SEE THE WIN')
     elif k==3:books(d,i)
     else:chain(d,i)
     n=bounds[k+1]-bounds[k]
