@@ -6,7 +6,7 @@ from math import *
 import numpy as np
 import scale
 qa()
-times=[[7,13,17,36,39,62,85,125,148,151,158,179],[17,35,54,69,87,96,104,115,126,145,163,175],[19,29,41,51,78,88,106,119,146,149,171,180],[17,31,48,57,64,70,78,85,94,110,127,149],[12,26,43,55,69,80,91,105,120,128,144,193]]
+times=[[9,20,34,56,78,92,117,137,151,159,169,185],[17,35,54,69,87,96,104,115,126,145,163,175],[19,29,51,88,106,119,149,171,178,184,191,197],[17,31,48,57,64,70,78,85,94,110,127,149],[12,26,43,66,92,120,145,158,166,180,196,216]]
 def preview(k):
     sheets={k:Image.new("RGB",(750,1776))}
     cmd=['ffmpeg','-v','error','-f','rawvideo','-pix_fmt','rgb24','-s','360x640','-r','30','-i','-','-c:v','libx264','-threads','2','-preset','veryfast','-crf','15','-pix_fmt','yuv420p',f'part{k}.mp4']
@@ -27,7 +27,7 @@ with Pool(3) as workers:workers.map(preview,range(5))
 sheet=Image.new('RGB',(5*202,3*359))
 for k in range(5):
     src=Image.open('sequence%d.jpg'%k)
-    for row,n in enumerate([[1,5,10],[2,7,11],[0,4,10],[1,4,9],[1,7,11]][k]):
+    for row,n in enumerate([[1,7,10],[0,4,11],[0,7,11],[1,6,11],[1,7,11]][k]):
         x,y=250*(n%3),444*(n//3)
         sheet.paste(src.crop((x,y,x+250,y+444)).resize((202,359)),(202*k,359*row))
 sheet.save('sequence-review.jpg',quality=95)
