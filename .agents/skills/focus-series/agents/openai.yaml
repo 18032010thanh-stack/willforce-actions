@@ -1,0 +1,4 @@
+interface:
+  display_name: "Focus Series"
+  short_description: "Tiếp tục series người que theo bản EP02 đã duyệt"
+  default_prompt: "Dùng $focus-series làm tập kế tiếp theo chuẩn EP02, giữ nhạc, QA trên GitHub rồi đẩy bản thử 540p và dừng."
