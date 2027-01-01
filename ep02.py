@@ -221,7 +221,7 @@ class View:
     def polygon(self,p,c):self.d.polygon([self.xy(a) for a in p],c)
     def rectangle(self,p,c):self.d.rectangle(self.box(p),c)
     def ellipse(self,p,c,*a):self.d.ellipse(self.box(p),c,*a)
-    def rounded_rectangle(self,p,r,c,o=None,w=1):self.d.rounded_rectangle(self.box(p),self.w(r),c,o,self.w(w))
+    def rounded_rectangle(self,p,r,c,o=None,w=1):self.d.rounded_rectangle(self.box(p),min(self.w(r),max(0,int(self.z*min(p[2]-p[0],p[3]-p[1])/2)-2)),c,o,self.w(w))
     def text(self,p,s,c,font,anchor):
         self.d.text(self.xy(p),s,c,font=globals()['font'](self.w(font.size)),anchor=anchor)
 def opponent(d,i):
