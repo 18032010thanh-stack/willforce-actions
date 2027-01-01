@@ -142,7 +142,7 @@ def basket(d,i):
     shots=[29,88,149]
     j=min(shots,key=lambda n:abs(i-n))
     # Use previous shot for the entire flight
-    j=next((n for n in shots if -18<=i-n<=40),shots[0] if i<11 else shots[-1])
+    j=29 if i<70 else 88 if i<131 else 149
     t=i-j
     cap(d,'MISS.' if 51<=i<81 else 'ADJUST.' if 81<=i<142 else 'TRY AGAIN.' if i>=142 else 'TAKE THE SHOT')
     floor(d,1340)
@@ -158,15 +158,24 @@ def basket(d,i):
     hands=[p+v(-38,-6),p+v(-9,38)]
     pose(d,i,282,1.52,.18+.78*b,.16+.04*u,hands)
     if t>=0:
-        end=[686,966,832][shots.index(j)]
+        end=[704,970,832][shots.index(j)]
         a=t/22
         p=v(458+(end-458)*a,690+12*a-730*a*(1-a))
-        if j==88 and t>18:
-            p=v(879-(t-18)*12,586+21*(t-18)+1.1*(t-18)**2)
-    if j!=149 and t>=34:
-        dt=t-34
-        p=v((810 if j==29 else 687)-dt*8,1297-18*dt+1.7*dt**2)
-    if t<36 or j!=149:
+        if j!=149:
+            hit=22 if j==29 else 18
+            rebound=41 if j==29 else 43
+            wall=v(704,702) if j==29 else v(877,591)
+            if t>=hit:
+                z=(t-hit)/(34-hit)
+                p=mix(wall,v(570,1297),z)-v(0,205*z*(1-z))
+            if t>=34:
+                z=(t-34)/(rebound-34)
+                p=mix(v(570,1297),v(463,868),z)-v(0,285*z*(1-z))
+            if t==hit:assert abs(p[0]-(749 if j==29 else 921))<=45
+        elif t>=34:
+            z=t-34
+            p=v(1036+16*z,1297-31*z+1.5*z*z)
+    if p[0]<1130:
         ball(d,p,45,K);ball(d,p,42,'#dadada')
         for j2 in range(2):
             e=rot(i*.125+j2*pi/2)
@@ -180,7 +189,7 @@ def shadow(d,i):
     cap(d,'HOW YOU SEE YOURSELF' if i<75 else 'WHAT YOU CAN BECOME')
     floor(d,1440)
     for large in [True,False]:
-        s=1.36+1.58*f if large else 1.36
+        s=1.36+1.05*f if large else 1.36
         h=1440-s*(181+11*f)
         p=v(540,h)
         c='#404040' if large else W
@@ -209,6 +218,10 @@ def chain(d,i):
     d.rounded_rectangle((890,1264+22*t,968,1295),9,W)
     tube(d,[(948,1296),(1001,1296),(1001,883),(810,883),(810,783)],6,G if t else '#505050')
     p=v(810,650)
+    if t:
+        for n in range(12,0,-1):
+            shade=round((13-n)*t*3)
+            ball(d,p,111+n*(9+sin(i*.14)),(shade,int(shade*.68),int(shade*.25)))
     ball(d,p,112,G if t else '#303030')
     for a in [-1,1]:
         tube(d,[p+v(19*a,98),p+v(39*a,4),p+v(0,27)],8,W if t else M)
@@ -220,7 +233,7 @@ def chain(d,i):
     angles=[0.]*7
     for j in reversed(range(7)):
         if j==6:
-            angles[j]=1.218*E((i-104)/16)+.111*t
+            angles[j]=1.254*E((i-104)/16)+.105*t
         else:
             q=angles[j+1]
             angles[j]=q+asin((62*cos(q)-36)/(209+j*10))*E((i-26-13*j)/13)
