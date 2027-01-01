@@ -5,9 +5,9 @@ import numpy as np
 from PIL import Image,ImageDraw,ImageFont,ImageFilter,ImageChops
 COUNT=197
 S=8
-W='#d7efff'
+W='#eeeeee'
 goldwire='#ffcf77'
-ink='#080f1d'
+ink='#050505'
 G='#ffbb43'
 font=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',60)
 def v(x,y): return np.array([x,y],float)
@@ -25,12 +25,12 @@ def pose(i,right):
     if not right and i>=98: t=6
     # shoulder lean, wrist horizontal and vertical displacement
     keys=[(-20,0,5,25),(-18,1,19,13),(-15,1,21,16),(-12,0,7,28),
-          (-9,-3,-14,20),(-5,-5,-19,10),(-3,-4,-18,5),(-2,0,0,28),
-          (-1,6,16,-6),(0,8,19,-18),(1,7,22,-17),(2,4,28,-4),(5,0,6,27),
+          (-9,-2,-12,20),(-5,-3,-14,10),(-3,-2,-12,18),(-2,2,5,23),
+          (-1,6,19,3),(0,8,19,-18),(1,7,22,-17),(2,4,28,-4),(5,0,6,27),
           (34,0,6,27),(38,1,27,-4),(43,5,10,-26),(50,4,6,-28),(57,4,6,-28)] if right else [
           (0,8,16,-18),(1,7,21,-15),(2,5,28,-1),(4,1,17,20),(6,0,6,27),
           (8,0,20,13),(10,0,22,9),(11,0,3,27),(12,-3,-19,13),
-          (13,-4,-18,5),(14,-3,-15,18),(15,3,21,8),(16,8,16,-18)]
+          (13,-3,-15,12),(14,0,3,25),(15,3,20,7),(16,8,16,-18)]
     lean,x,y=curve(t,keys)
     hip=v(240.5 if right else 29,267)
     sh=hip+v(sign*lean,-26+lean**2/52)
@@ -56,23 +56,15 @@ def frame(i):
     def bone(a,b,c,w):
         line(a,b,c,w)
         for q in (a,b):dot(q,w/2,c)
+    from metal import ingot
     def brick(q,angle=0,gold=False,size=1):
-        w,h=(21,11) if gold else (11,4.5)
-        u=v(cos(angle),sin(angle))*w*size
-        z=v(-sin(angle),cos(angle))*h*size
-        def strip(a,b,c):
-            points=[p(q+u*x+z*y) for x,y in [(-.49,a),(.49,a),(.49,b),(-.49,b)]]
-            d.polygon(points,c)
-            if gold:ld.polygon(points,210)
-        strip(-.5,.5,'#bb6500' if gold else '#85858a')
-        strip(-.48,.29,'#ffc019' if gold else '#dedee1')
-        strip(-.45,-.28,'#fff695' if gold else '#ffffff')
+        ingot(d,ld,p,q,angle,gold,size)
     left,right=pans(i)
     mid=(left+right)/2
     line(v(135,129),mid,goldwire,.95)
-    line(left,right,goldwire,1.3)
-    dot(mid,5.4,goldwire)
-    dot(mid,4.4,ink)
+    line(left,right,'#cecece',.82)
+    dot(mid,3.1,goldwire)
+    dot(mid,2.85,ink)
     dot(mid,2.6,'#a26a12')
     dot(mid-v(.3,.4),1.7,'#ffc54c')
     for j,a in enumerate([left,right]):
@@ -97,20 +89,21 @@ def frame(i):
     for k,x in enumerate([-12,0,12,-12,0,12,-12]):
         release=16*k-4
         if i<release-4:continue
-        end=left+v(x,35-5*(k//3))
+        end=left+v(x,34.7-4.87*(k//3))
+        if i==release+10:end-=v(0,1.05)
         if i>=release+9:brick(end)
-        elif i<=release:brick(pose(i,False)[2]-v(0,3.2),size=min(1,(i-release+5)/2))
+        elif i<=release:brick(pose(i,False)[2]-v(0,3.46),size=min(1,(i-release+5)/2))
         else:
             f=(i-release)/9
-            start=pose(release,False)[2]-v(0,3.2)
-            brick(start*(1-f)+end*f-v(0,4*(30+2*k)*f*(1-f)),pi*f)
+            start=pose(release,False)[2]-v(0,3.46)
+            brick(start*(1-f)+end*f-v(0,4*(30+2*k)*f*(1-f)),2*pi*f)
     if i>=121:
-        dest=right+v(0,32)
-        if i<=140:brick(pose(i,True)[2]-v(0,6),0,True,min(1,(i-120)/2))
+        dest=right+v(0,32.65-(1.65 if i==156 else 0))
+        if i<=140:brick(pose(i,True)[2]-v(0,6.05),0,True,min(1,(i-120)/2))
         elif i<155:
             f=(i-140)/15
-            start=pose(140,True)[2]-v(0,6)
-            brick(start*(1-f)+dest*f-v(0,195*f*(1-f)),pi*f,True)
+            start=pose(140,True)[2]-v(0,6.05)
+            brick(start*(1-f)+dest*f-v(0,195*f*(1-f)),-2*pi*f,True)
         else:
             brick(dest,0,True)
             rng=random.Random(63)
@@ -132,5 +125,8 @@ def frame(i):
             im=ImageChops.add(im,Image.merge('RGB',(mask,mask.point(lambda x:x*.58),mask.point(lambda x:x*.05))))
 
     out.paste(im.resize((1080,760),Image.Resampling.LANCZOS),(0,520))
-    ImageDraw.Draw(out).line((540,399,540,520),fill=goldwire,width=4)
+    draw=ImageDraw.Draw(out)
+    draw.line((540,0,540,520),fill='#d8d8d8',width=3)
+    for a,title in [(left,'Your Words'),(right,'Your Actions')]:
+        art.label(draw,4*a[0],4*(a[1]+60),title,'#eeeeee',32)
     return out

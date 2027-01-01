@@ -3,9 +3,10 @@ from math import *
 import numpy as np,random,functools
 from scale import v,ik,curve
 from focus import ease
-ice='#d7efff'
-gold='#ffbf56'
-ink='#060e1b'
+from rolling import ground,center,path,rock,stance
+ice='#f3f3f3'
+gold='#fafafa'
+ink='#040404'
 cache=functools.lru_cache
 @cache(None)
 def font(size):
@@ -22,37 +23,13 @@ def label(d,x,y,s,c,size,track=0):
         x+=w
 @cache(6)
 def sky(n):
-    y,x=np.mgrid[0:480,0:270]
-    b=np.zeros((480,270,3))+[4,9,19]
-    for cx,cy,sx,sy,c in [(67,229,92,131,[11,34,54]),(210,221,78,114,[48,29,14]),(135,90,142,25,[5,11,16])]:
-        b+=np.exp(-((x-cx)/sx)**2-((y-cy)/sy)**2)[:,:,None]*c
-    im=Image.fromarray(b.astype('uint8')).resize((1080,1920))
-    r=random.Random(234+n)
-    d=ImageDraw.Draw(im,'RGBA')
-    for _ in range(530):
-        x,y=r.uniform(0,1080),r.uniform(80,1770)
-        a=r.choice([1,1,1,2,3])
-        d.ellipse((x-a,y-a,x+a,y+a),(197,220,255,r.randint(15,90)))
-    if n in (2,3):
-        h=1210 if n==2 else 1354
-        for j in range(-10,11):
-            d.line((540+j*75,h-38,540+j*240,h+240),(143,195,232,18),2)
-        for j in (0,18,45,85,145,235):
-            d.line((0,h-38+j,1080,h-38+j),(168,198,224,24),2)
-    return im
+    return Image.new('RGB',(1080,1920),(2,2,2))
 def header(im,n):
     d=ImageDraw.Draw(im)
-    a,b=[('MULTITASKING','FOCUS'),('YOUR WORDS','YOUR ACTIONS'),('MOTIVATED','DISCIPLINED'),('EASY NOW','HARDER LATER'),('THE POWER OF CONSISTENCY','')][n-1]
-    y=314 if n!=4 else 204
-    if b:
-        label(d,279,y,a,ice,44,2)
-        label(d,801,y,b,gold,44,2)
-        d.polygon([(540,y-8),(548,y),(540,y+8),(532,y)],gold)
-    else:label(d,540,y,a,ice,49,3)
-    for x,c in [(280,'#577e99'),(800,'#bc8641')]:d.line((x-99,y+57,x+99,y+57),c,3)
-    for k in range(5):
-        x=460+40*k
-        d.rounded_rectangle((x-14,1650,x+14,1655),2,gold if k==n-1 else '#304156')
+    if n==1 or n==3:
+        for x,a in zip([278,802],['MULTITASKING','FOCUS'] if n==1 else ['MOTIVATED','DISCIPLINED']):
+            label(d,x,341,a,ice,37,4)
+    if n==5:label(d,540,277,'THE POWER OF CONSISTENCY',ice,35,1)
 def bloom(im):
     small=im.resize((270,480))
     mask=small.point([max(0,x-145) for x in range(256)]*3)
@@ -66,9 +43,6 @@ def tube(d,points,w,c):
 def helmet(d,q,r,c):
     ball(d,q,r+3,ink)
     ball(d,q,r,c)
-    x,y=q
-    tube(d,[(x-.65*r,y),(x+.65*r,y)],max(2,round(.42*r)),ink)
-    d.line((x-r*.52,y-r*.08,x+r*.23,y-r*.08),'#83cfe9' if c==ice else '#ffdc8b',max(1,int(.09*r)))
 def gym(i):
     im=sky(3).copy()
     d=ImageDraw.Draw(im)
@@ -76,12 +50,18 @@ def gym(i):
     day=round(curve(i,[(0,1),(70,1),(80,2),(90,7),(100,10),(110,13),(120,18),(130,25),(140,61),(150,187),(160,338),(168,365)])[0])
     date=datetime.date(2025,1,1)+datetime.timedelta(days=day-1)
     d.rounded_rectangle((462,483,618,646),18,ice)
-    d.rounded_rectangle((462,479,618,532),10,'#cd8231')
-    label(d,540,505,date.strftime('%b').upper(),ink,28,5)
+    d.rounded_rectangle((462,479,618,532),10,'#1d1d1d')
+    label(d,540,505,date.strftime('%b').upper(),ice,28,5)
     label(d,540,585,str(date.day),ink,68)
     for x in [490,590]:tube(d,[(x,465),(x,486)],10,'#678097')
+    if day>1:
+        flap=abs(cos(pi*i/5)) if i<168 else 0
+        if flap:
+            h=int(80*flap)
+            d.polygon([(463,531),(617,531),(611,531+h),(469,525+h)],'#b4b4b4')
+            d.line((469,525+h,611,531+h),'#616161',2)
     for j,x in enumerate([271,809]):
-        c=gold if j else ice
+        c=("#a0a0a0" if day<140 else ice) if j else ice
         rest=0 if j else curve(i,[(0,0),(46,0),(56,1),(91,1),(98,0),(104,0),(110,1),(115,1),(119,0),(123,0),(129,1),(137,1),(142,0),(148,1),(167,1),(172,0),(180,1)])[0]
         count=day if j else int(curve(i,[(0,1),(93,1),(99,2),(115,2),(120,3),(130,1),(146,1),(150,3),(165,1)])[0])
         label(d,x,421,'DAY  %03d'%count,c,35,3)
@@ -95,15 +75,17 @@ def gym(i):
             tube(d,[(a,917),(a-20*s,917)],9,'#758a9d')
         d.rounded_rectangle((x-113,1198,x+113,1232),9,'#425368')
         for a in [x-94,x+94]:d.rectangle((a-9,1231,a+9,1338),'#293950')
-        hip=v(x,1076+94*rest)
+        hip=v(x,1076+98*rest)
         sh=hip-v(0,158-40*rest)
         for s in (-1,1):
-            a=v(x+s*(40+5*growth+39*rest),1327)
+            a=v(x+s*(54+5*growth),1327)
             knee=ik(hip,a,130,-s)
             tube(d,[hip,knee,a,a+v(s*19,0)],33+growth*14,c)
         tube(d,[hip,sh],48+growth*21,c)
         tube(d,[sh-v(31+growth*21,0),sh+v(31+growth*21,0)],37+growth*24,c)
-        helmet(d,sh-v(0,65-21*rest),43,c)
+        head=sh-v(0,65-21*rest)
+        helmet(d,head,43,c)
+        if not j:tube(d,[head-v(43,9),head+v(43,-9)],9,ink)
         lift=(.5-.5*cos(i*pi/10)) if j else (.5+.5*cos(i*pi/12))*.23
         if j:lift=lift*(1-ease((i-178)/12))+ease((i-178)/12)
         y=920-190*lift*(1-rest)
@@ -113,7 +95,9 @@ def gym(i):
             for k in range(plates):
                 a=x+s*(161+k*17)
                 h=58+plates*12-5*k
-                d.rounded_rectangle((a-8,y-h,a+8,y+h),6,'#293748',c,2)
+                d.rounded_rectangle((a-8,y-h,a+8,y+h),6,'#232323','#838383',2)
+                d.line((a-4,y-h+5,a-4,y+h-5),'#555555',3)
+            tube(d,[(x+s*145,y-14),(x+s*145,y+14)],9,'#989898')
             root=sh+v(s*(31+growth*21),0)
             hand=v(x+s*115,y)*(1-rest)+(hip+v(s*67,-7))*rest
             elbow=ik(root,hand,106,s)
@@ -125,36 +109,12 @@ def gym(i):
             ball(d,hand,19+growth*6,c)
             assert rest or hand[1]==y
     return im
-@cache(12)
-def stone(style):
-    y,x=np.mgrid[-1:1:401j,-1:1:401j]
-    z=np.sqrt(np.maximum(0,1-x*x-y*y))
-    noise=np.zeros_like(x)
-    rng=np.random.default_rng(433)
-    for f,w in [(8,22),(20,13),(64,10),(140,8),(401,7)]:
-        noise+=np.array(Image.fromarray(rng.normal(0,1,(f,f)).astype('f')).resize((401,401),Image.Resampling.BICUBIC))*w
-    for _ in range(29):
-        a,b=rng.uniform(-1,1,2)
-        u=np.hypot(x-a,y-b)/rng.uniform(.025,.18)
-        noise+=-29*np.exp(-u*u*2)+15*np.exp(-((u-1)*7)**2)
-    diffuse=np.clip(.65*z-.68*y-.36*x,0,1)
-    shade=29+diffuse**2*135+noise*(.39+.6*diffuse)
-    rim=150*(1-z)**4
-    rgb=shade[:,:,None]*([1,.82,.57] if style else [.68,.84,1])+rim[:,:,None]*[1,.97,.92]
-    return Image.fromarray(np.dstack((rgb,255*(x*x+y*y<=1))).clip(0,255).astype('uint8'))
-def rock(im,q,r,style):
-    radius=round(r)
-    tile=stone(style).resize((2*radius,2*radius),Image.Resampling.LANCZOS)
-    im.paste(tile,tuple(round(a-radius) for a in q),tile)
 def terrain(im,fn,base,c):
     d=ImageDraw.Draw(im)
-    pts=[(x,fn(x)) for x in range(-8,1092,4)]
-    d.polygon(pts+[(1090,base),(-8,base)],'#101d2b')
-    for h in [16,38,68,112,170,248]:
-        d.line([(x,min(y+h,base)) for x,y in pts],'#1c3042',2)
-    d.line(pts,c,4)
-    d.line([(x,y+6) for x,y in pts],'#39424c',3)
-def climber(d,q,r,u,phase,c,fn,walking=0):
+    pts=[(x,fn(x)) for x in range(-8,1092,3)]
+    d.polygon(pts+[(1090,base),(-8,base)],'#202020')
+    d.line(pts,'#505050',3)
+def climber(d,q,r,u,phase,c,fn,walking=0,cam=0):
     n=v(u[1],-u[0])
     foot=q-r*n
     # Anchor the stance in screen space on the actual curved terrain.
@@ -173,13 +133,13 @@ def climber(d,q,r,u,phase,c,fn,walking=0):
     sh[1]=min(sh[1],hip[1]-.34*r)
     sh=sh*(1-walking)+(hip+v(.05,-.63)*r)*walking
     for s in [-1,1]:
-        ax=x+.32*r*s*cos(phase)*tangent[0]
-        ay=fn(ax)-r*(.055+.2*max(0,s*sin(phase)))
+        ax,lift=stance(x,r,s,cam)
+        ay=fn(ax)-.0515*r-lift
         a=v(ax,ay)
         b=ik(hip,a,max(.432*r,np.linalg.norm(a-hip)*.505),-1)
         toe=v(ax+.116*r,fn(ax+.116*r)+ay-fn(ax))
         tube(d,[hip,b,a,toe],.141*r,ink)
-        tube(d,[hip,b,a,toe],.103*r,c if s>0 else '#9fb3c2')
+        tube(d,[hip,b,a,toe],.103*r,c if s>0 else '#aaaaaa')
     tube(d,[hip,sh],.19*r,ink)
     tube(d,[hip,sh],.146*r,c)
     arm=sh-q
@@ -202,42 +162,37 @@ def hills(i):
     im=sky(4).copy()
     d=ImageDraw.Draw(im)
     for j in [0,1]:
-        c=gold if j else ice
-        def fn(x):
-            if j:return 1190+191*cos(pi*(x+68)/535)
-            return 305+360*exp(-((x-565)/316)**2)
-        terrain(im,fn,1550 if j else 810,c)
-        x=curve(i,[(0,258),(50,333),(85,457),(102,566),(151,971),(170,1105)])[0] if j else curve(i,[(0,224),(59,525),(86,602),(117,542),(151,568),(170,565)])[0]
-        def basis(x):
-            u=v(1,(fn(x+1)-fn(x-1))/2)
-            return u/np.linalg.norm(u)
-        r=88
-        u=basis(x)
-        q=v(x,fn(x))+r*v(u[1],-u[0])
-        rock(im,q,r,j)
-        walk=ease((i-79)/14) if j else 0
+        fn=lambda a:ground(j,a)
+        x,q,u,r,theta=path(j)[i]
+        if j:
+            terrain(im,fn,1920,ice)
+        else:
+            pts=[(a,fn(a)) for a in range(-4,1086,3)]
+            d.polygon([(0,0),(1080,0)]+pts[::-1],'#222222')
+            d.line(pts,'#4b4b4b',3)
+        rock(im,q,r,j,theta)
+        walk=ease((i-87)/12) if j else 0
         if walk:
-            a=min(x,435+(i-80)*5.8)
-            u=basis(a)
-            q=v(a,fn(a))+r*v(u[1],-u[0])
-        climber(d,q,r,u,i*.32,c,fn,walk)
-    label(d,257,1494,'HARD NOW',gold,42,2)
-    label(d,815,1494,'EASY LATER',ice,42,2)
+            a=x*(1-walk)+min(x,472+(i-87)*4.95)*walk
+            q,u=center(j,a,r)
+        climber(d,q,r,u,i*.32,ice,fn,walk)
+    for x,y,title in [(215,524,'Easy Now'),(827,668,'Harder Later'),(341,1290,'Hard Now'),(828,1414,'Easy Later')]:
+        label(d,x,y,title,ice,36)
     return im
 def summit(i):
     im=sky(5).copy()
     d=ImageDraw.Draw(im)
-    progress=ease((i-120)/96)
-    x=537+progress*266
-    peak=1470-713*progress
-    def fn(a):return 813+.41*hypot(a-peak,110)-.07*(a-peak)
+    world,bq,bu,r,theta=path(2)[i]
+    peak=1470-730*ease(i/202)
+    cam=-peak
+    def fn(a):return ground(2,a+cam)
     sunrise=ease((i-153)/48)
     if sunrise:
         sun=Image.new('RGB',(270,480))
         sd=ImageDraw.Draw(sun)
         for k in range(120,0,-1):
             t=sunrise*(1-k/120)**2
-            ball(sd,(181,196),k,tuple(int(t*a) for a in [255,157,70]))
+            ball(sd,(181,196),k,tuple(int(t*a) for a in [255,255,255]))
         im=ImageChops.add(im,sun.resize(im.size))
         d=ImageDraw.Draw(im)
         ball(d,(725,788),206*sunrise,'#fff4ca')
@@ -251,13 +206,14 @@ def summit(i):
             for j,(time,msg) in enumerate([(17,'NO RESULTS'),(45,'TOO SLOW'),(67,'TIRED'),(92,'NO TIME'),(115,'TOO HARD'),(146,'NOT WORTH IT')]):
                 if j%2!=lane:continue
                 r=61 if lane else 74
-                a=274+(j//2)*367+lane*108+min(i,time)*.94-i*2.15
+                wx,_,u,r,spin=path(3+j)[i]
+                a=wx-i*3.7
                 if a<-140:continue
                 u=v(1,-.35)/hypot(1,.35)
                 q=v(a,track(a))+r*v(u[1],-u[0])
-                rock(crowd,q,r,False)
+                rock(crowd,q,r,3+j,spin)
                 abandon=ease((i-time)/14)
-                climber(pen,q-u*abandon*min(450,max(0,i-time)*3),r,u,i*.24,'#889eb2',track,abandon)
+                climber(pen,q-u*abandon*min(450,max(0,i-time)*3),r,u,i*.24,'#889eb2',track,abandon,i*3.7)
                 if 0<=i-time<19:
                     tx=540
                     h=477
@@ -266,14 +222,10 @@ def summit(i):
         im=Image.blend(im,crowd,fade*.84)
         d=ImageDraw.Draw(im)
     terrain(im,fn,1710,gold)
-    r=164+33*sin(pi*i/233)-65*progress
-    angle=atan((fn(x+1)-fn(x-1))/2)
-    u=v(cos(angle),sin(angle))
-    release=ease((i-194)/17)
-    q=v(x,fn(x))+r*v(u[1],-u[0])
-    bx=x+release*310
-    ba=atan((fn(bx+1)-fn(bx-1))/2)
-    rock(im,v(bx,fn(bx))+r*v(sin(ba),-cos(ba)),r,True)
-    climber(d,q+v(135,0)*release,r,u,min(200,i)*.22*(1-release)+2*pi*7*release,gold,fn,release)
-    if i>=205:label(d,540,489,'THIS CLOSE',gold,47,6)
+    rock(im,bq-v(cam,0),r,2,theta)
+    release=ease((i-199)/10)
+    wx=world*(1-release)+min(241,world)*release
+    q,u=center(2,wx,r)
+    climber(d,q-v(cam,0),r,u,i*.22,ice,fn,release,cam)
+    if i>=205:label(d,540,489,'THIS CLOSE',ice,35,3)
     return im

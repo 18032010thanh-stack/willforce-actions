@@ -1,0 +1,28 @@
+name: Classic motion QA
+on:
+  push:
+    branches: [qa/classic]
+permissions:
+  contents: write
+jobs:
+  motion:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg python3-pil python3-numpy fonts-dejavu-core
+      - name: Validate every pose and generate 360p motion proofs
+        run: /usr/bin/python3 -u inspect_motion.py
+      - name: Full speed and quarter speed
+        run: |
+          printf 'file part%d.mp4\n' 0 1 2 3 4 > inputs.txt
+          ffmpeg -v error -f concat -i inputs.txt -i full.flac -c:v copy -c:a aac -movflags +faststart motion.mp4
+          ffmpeg -v error -i motion.mp4 -an -vf 'setpts=4*PTS' -r 7.5 -preset veryfast -crf 14 -movflags +faststart slow.mp4
+          test "$(ffprobe -v error -select_streams v -show_entries stream=nb_frames -of csv=p=0 motion.mp4)" = 1014
+          ffmpeg -v error -xerror -i motion.mp4 -f null -
+          git switch --orphan motion-${GITHUB_SHA}
+          git add sequence*.jpg metal*.png motion.mp4 slow.mp4
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m 'Motion proofs for review'
+          git push origin HEAD

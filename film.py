@@ -6,7 +6,7 @@ def image(k,i):
     n=bounds[k+1]-bounds[k]
     im=[focus.frame,scale.frame,art.gym,art.hills,art.summit][k](i)
     art.header(im,k+1)
-    im=art.bloom(im)
+    if k!=1:im=im.convert("L").convert("RGB")
     fade=min(1,(i+1)/[1,14,14,14,8][k],(n-i-(k!=4))/[10,15,13,15,14][k])
     return im.point([int(x*fade) for x in range(256)]*3)
 def qa():

@@ -124,11 +124,11 @@ def frame(i):
     contour=[(-50,GROUND)]
     for j in reversed(range(9)):
         x=282-32*j
-        depth=26*ease((left-j-.17)/.29)
-        contour.extend((x+u,GROUND+depth*sqrt(max(0,1-(u/12)**2))) for u in range(-12,13))
+        depth=(23+3*cos(j*2.3))*ease((left-j-.17)/.29)
+        contour.extend((x+u,GROUND+depth*sqrt(max(0,1-(u/12)**2))*(1+.085*sin(.87*u+j*5)+.09*sin(.45*u+j))) for u in range(-12,13))
     contour.extend([(384,GROUND),(384,bottom-7),(390,bottom),(461,bottom),(468,bottom-7),(468,GROUND),(605,GROUND)])
     polygon(contour+[(605,1100),(-50,1100)],(14,27,43))
-    draw.line([project(p) for p in contour],(100,161,191),4)
+    draw.line([project(p) for p in contour],(99,99,99),2)
     for j in range(24):
         y=GROUND+17+j*20
         start=80*sin(j*82)+30
@@ -136,18 +136,13 @@ def frame(i):
     for x,y,v in STARS:
         if y>GROUND+30 and not 383<x<469:
             oval((x,y),.66,(v,v,v))
-    for layer in range(14):
-        y=GROUND+38+26*layer
-        for lo,hi in [(-30,384),(468,590)]:
-            pts=[(x,y+6*sin(x*.031+layer)+3*sin(x*.067)) for x in range(lo,hi,4)]
-            polygon(pts+[(x,z+7) for x,z in reversed(pts)],(21,39,57))
     if reveal:
         for h in range(0,275):
             v=int(8+reveal*(8+47*(h/275)**2))
             draw.line([project((385,GROUND+h)),project((467,GROUND+h))],(v,v,v+2),3)
     for origin,direction,pose,cycle in actors:
         legs,hip,shoulder,head,arms,tip,axis=pose
-        color=(255,192,85) if direction==1 else (214,239,255)
+        color=(248,248,248) if direction==1 else (212,212,212)
         shadow=tuple(int(v*.71) for v in color)
         def world(p):
             return origin+p*vec(direction,1)
@@ -162,7 +157,10 @@ def frame(i):
         normal=vec(axis[1],-axis[0])
         limb([tip+axis*10,tip+axis*87],3.7,(137,140,146))
         polygon([world(tip+axis*h+normal*w) for h,w in [(0,0),(4,-8),(17,-7),(21,0),(17,7),(4,8)]],(183,186,191))
+        polygon([world(tip+axis*h+normal*w) for h,w in [(0,0),(4,-8),(17,-7),(19,0)]],(230,230,230))
         path([world(tip+axis*3),world(tip+axis*18)],1,(71,75,79))
+        for side in [-1,1]:
+            path([world(tip+axis*75),world(tip+axis*86+side*normal*6)],1.9,(170,170,170))
         limb([tip+axis*86-normal*6,tip+axis*86+normal*6],3,(185,189,194))
         oval(world(arms[0][-1]),4.5,shadow)
         limb(arms[1],9,color)
@@ -182,6 +180,12 @@ def frame(i):
                     else:
                         px=282-32*j-45*u+sin(k*17)*9
                         py=GROUND-57*(1-u)-135*u*(1-u)+cos(k)*8
+                    source=world(tip+axis*8)
+                    if direction==1:
+                        px=449+u*(38+3*k)+sin(17*k)*4
+                        py=(GROUND+28+j*31)*(1-u)+GROUND*u-4*u*(1-u)*(75+j*29+3*k)
+                    else:
+                        px=229-32*j-u*26+sin(k*17)*7
                     oval((px,py),1+k%3*.65,(77,77,80))
     # The vein lights up at the point of contact, spreading left.
     if reveal:
@@ -207,5 +211,5 @@ def frame(i):
         halo=light.filter(ImageFilter.GaussianBlur(10))
         halo=ImageChops.add(halo,halo)
         mask=ImageChops.add(halo,light)
-        im.paste((255,186,68),(0,0,1080,1920),mask)
+        im.paste(WHITE,(0,0,1080,1920),mask)
     return im
