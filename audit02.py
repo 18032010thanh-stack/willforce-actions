@@ -24,3 +24,10 @@ def preview(k):
     for j,sheet in sheets.items():sheet.save('sequence%d.jpg'%j,quality=94)
 from multiprocessing import Pool
 with Pool(3) as workers:workers.map(preview,range(5))
+sheet=Image.new('RGB',(5*202,3*359))
+for k in range(5):
+    src=Image.open('sequence%d.jpg'%k)
+    for row,n in enumerate([[1,5,10],[2,7,11],[0,4,10],[1,4,9],[1,7,11]][k]):
+        x,y=250*(n%3),444*(n//3)
+        sheet.paste(src.crop((x,y,x+250,y+444)).resize((202,359)),(202*k,359*row))
+sheet.save('sequence-review.jpg',quality=95)

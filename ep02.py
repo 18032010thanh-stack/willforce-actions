@@ -78,7 +78,7 @@ def boxing(d,i):
     j=min(hits,key=lambda h:abs(h-i))
     u=pulse(i,j-6,j,j+8)
     prep=pulse(i,j-11,j-6,j)
-    z=sum((1.65 if h==151 else 1)*max(0,sin((i-h)*pi/17))*exp(-(i-h)*.043) for h in hits if i>=h)
+    z=sum((1.65 if h==151 else 1)*max(0,sin((i-h)*pi/17))*exp(-(i-h)*.043) for h in hits if 0<=i-h<17)
     x=694+88*z
     for a in [-64,64]:
         tube(d,[(694,490),(x+a,692)],9,M)
