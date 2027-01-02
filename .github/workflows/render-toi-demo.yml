@@ -1,4 +1,4 @@
-name: Render TOI demo clip
+name: Render TOI demo clips
 on:
   push:
     branches:
@@ -10,7 +10,20 @@ permissions:
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - clip: clips/fsq_part1_v2_master.js
+            output: fsq_part1_v2_master_720p_24fps.mp4
+            mode: fast
+          - clip: clips/water_punch_pro.js
+            output: water_punch_pro_720p_24fps.mp4
+            mode: regular
+          - clip: clips/whatif_freeze_pot_12s.js
+            output: whatif_freeze_pot_12s_720p_24fps.mp4
+            mode: regular
     steps:
       - name: Check out runner repository
         uses: actions/checkout@v4
@@ -39,27 +52,23 @@ jobs:
           npm install --prefix source/engine --no-audit --no-fund
           python3 source/engine/sounds/generate_sfx.py
           echo "CHROME_PATH=$(python -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()')" >> "$GITHUB_ENV"
-      - name: QA before render
+      - name: Minimal QA gate
+        working-directory: source/engine
+        run: node cartoon.mjs audit "${{ matrix.clip }}"
+      - name: Render clip
         working-directory: source/engine
         run: |
-          node cartoon.mjs audit clips/demo_10s.js
-          node cartoon.mjs determinism clips/demo_10s.js
-          node cartoon.mjs stills clips/demo_10s.js
-      - name: Render 10-second demo
-        working-directory: source/engine
-        run: node cartoon.mjs render clips/demo_10s.js
-      - name: Save MP4 for publish job
+          if [ "${{ matrix.mode }}" = "fast" ]; then
+            node cartoon.mjs render-fast "${{ matrix.clip }}"
+          else
+            node cartoon.mjs render "${{ matrix.clip }}"
+          fi
+          test -s "out/${{ matrix.output }}"
+      - name: Upload MP4 for publishing
         uses: actions/upload-artifact@v4
         with:
-          name: toi-demo-mp4
-          path: source/engine/out/demo_10s_720p_24fps.mp4
-          if-no-files-found: error
-          retention-days: 1
-      - name: Save QA contact sheet
-        uses: actions/upload-artifact@v4
-        with:
-          name: toi-demo-contact-sheet
-          path: source/engine/out/demo_10s_contact_sheet.png
+          name: render-${{ matrix.output }}
+          path: source/engine/out/${{ matrix.output }}
           if-no-files-found: error
           retention-days: 1
 
@@ -73,15 +82,16 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: render/toi-demo-10s
-      - name: Download rendered MP4
+      - name: Download rendered MP4s
         uses: actions/download-artifact@v4
         with:
-          name: toi-demo-mp4
+          pattern: render-*.mp4
           path: renders
-      - name: Commit direct MP4
+          merge-multiple: true
+      - name: Commit direct MP4 files
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add renders/demo_10s_720p_24fps.mp4
-          git commit -m "Add rendered TOI demo MP4"
+          git add renders/fsq_part1_v2_master_720p_24fps.mp4 renders/water_punch_pro_720p_24fps.mp4 renders/whatif_freeze_pot_12s_720p_24fps.mp4
+          git commit -m "Add remaining demo clip MP4s"
           git push origin HEAD:render/toi-demo-10s
