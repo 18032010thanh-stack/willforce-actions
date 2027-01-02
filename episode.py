@@ -88,8 +88,8 @@ def map_pose(i):
 
 
 DIAL_R=63
-DIAL=map_pose(24).hand()+v(-62,12)
-MAGNET=map_pose(109).hand()+v(0,-34)
+DIAL=map_pose(24).hand()+v(49,-32)
+MAGNET=v(map_pose(109).hand()[0]+159,DIAL[1]-10)
 STAR=DIAL+v(-173,-85)
 
 
@@ -110,9 +110,9 @@ def compass_tip_angle(i):
 def compass(d,i):
     pan=E((i-45)/46)
     settle=E((i-118)/65)
-    focus=(DIAL+v(-17,-1))*(1-pan)+(MAGNET+v(46,4))*pan
+    focus=(DIAL+v(-20,19))*(1-pan)+(MAGNET+v(12,15))*pan
     focus=focus*(1-settle)+(DIAL+v(-32,-17))*settle
-    z=3.38-1.53*pan-.22*settle
+    z=3.58-1.83*pan+.55*settle
     V=camera(d,focus,z,1008)
     V.rectangle((-820,-360,830,330),'#101010')
     poly(V,[(-445,-289),(482,-338),(653,157),(-472,269)],'#2d2c2a')
@@ -168,7 +168,16 @@ def compass(d,i):
     tube(V,[right-v(0,7),right+v(25,-7)],19,'#c8c7c4')
     tube(V,[p+v(0,1) for p in bend],3,'#bebebb')
     h.paint(V)
-    if 10<i<61 or 100<i<117:
+    if 92<=i<=147:
+        grip=h.hand()
+        attempt=E((i-92)/18)
+        # A wooden straightedge extends the push without hiding the magnet.
+        tip=magnet_motion(min(i,122))+v(-8,34)
+        tip=grip+v(446,-76)*(1-attempt)+attempt*(tip-grip)
+        tip+=v(-73,34)*E((i-130)/17)
+        tube(V,[grip,tip],7,'#b1a48b')
+        tube(V,[grip+v(0,-3),tip+v(0,-3)],1,'#eee1c4')
+    if 10<i<61 or 92<=i<=147:
         ball(V,h.hand(),11,W)
     if i>=180:
         mark(d,'CLEAR THE NOISE.',319)
@@ -187,18 +196,19 @@ def fold_state(i):
     shape=E((i-62)/48)
     center=fold_pose(18).hand()+v(53,0)
     center[1]=0
+    first_contact=center+v(0,52)
+    park=center+v(-239,307)
+    final_contact=center+v(0,-43)
     if i<=18:
         block=fold_pose(i).hand()+v(53,25)
-    elif i<47:
-        p=E((i-30)/17)
-        block=fold_pose(18).hand()+v(53-35*p,25-179*p)
-    elif i<114:
-        block=center+v(-147,213)
+    elif i<=61:
+        p=E((i-30)/31)
+        block=first_contact*(1-p)+park*p-v(0,sin(pi*p)*185)
+    elif i<109:
+        block=park
     else:
-        h=fold_pose(i)
-        block=h.hand()+v(53,25)
-        contact=E((i-143)/3)
-        block=block*(1-contact)+(center+v(0,-43))*contact
+        p=E((i-109)/37)
+        block=park*(1-p)+final_contact*p-v(0,sin(pi*p)*144)
     if i==18:
         block[1]=52
     return shape,center,block
@@ -237,7 +247,7 @@ def fold(d,i):
     start=sheet(a+26,0)+v(0,-2)
     tube(V,[start,start+v(25,0)],5,'#50504d')
     mid=block
-    if i<47 or i>=114:
+    if True:
         shadow(V,v(mid[0]+13,max(13,block[1]+20)),63)
         # Keep the same isometric steel block and stamped corner in both trials.
         x,y=mid
@@ -380,7 +390,7 @@ def old_chair(d):
     x,y=HOOK
     seat=-116
     tube(d,[v(x-17,-13),v(x-105,seat),v(x-118,seat)],11,'#696966')
-    tube(d,[v(x-128,-10),v(x-87,-90),v(x-46,seat),v(x+3,y+17)],12,'#aca9a1')
+    tube(d,[v(x-111,-10),v(x-87,-90),v(x-46,seat),v(x+3,y+17)],12,'#aca9a1')
     tube(d,[v(x-18,-6),v(x-77,seat),v(x+1,seat-15)],10,'#8e8c85')
     ball(d,v(x-73,-71),7,'#cecbc2')
     poly(d,draw_here(v(x,seat),[(-158,1),(-38,-12),(8,-5),(-20,9),(-155,13)]),'#66615a')
@@ -392,7 +402,7 @@ def old_chair(d):
     tube(d,[v(x-22,y+7),v(x-37,y+51)],2,'#cac6bb')
     tube(d,[v(x-15,y-10),v(x-6,y-10),v(x+1,y)],2,'#d6d3cb')
     tube(d,[v(x-106,-39),v(x-72,-85)],8,'#ded9cf')
-    for s,h in ((-126,-10),(-17,-11)):
+    for s,h in ((-109,-10),(-17,-11)):
         tube(d,[v(x+s-8,h),v(x+s+13,h)],8,'#9a968b')
 
 
@@ -556,6 +566,12 @@ def tribute(d,i):
     widen=E((i-19)/35)
     activity=.91*widen-.41*scale_down
     stadium_view(d,max(0,activity),focus[0],z)
+    activity_dark=E((i-108)/67)
+    if activity_dark:
+        rim=d._image
+        shade=Image.new('L',(1,1920))
+        shade.putdata([round(72*activity_dark*(1-E((y-695)/382))) for y in range(1920)])
+        rim.paste('#080808',(0,0,1080,1920),shade.resize((1080,1920)))
     field(d,V,.86-.37*scale_down)
     V.line((TRACK_MARK,-25,TRACK_MARK-86,485),'#a5a29a',9)
     pan=E((i-65)/56)
@@ -573,21 +589,22 @@ def tribute(d,i):
     shadow(V,CHAIR_FOOT+v(34,1),105)
     old_chair(V)
     h=award_pose(i)
-    h.paint(V)
-    medal(V,i)
-    if i<=190:
-        ball(V,h.hand(),12,W)
     # A nearby railing stanchion clears the sheet as the camera moves past the podium.
     cover=1-pan
     if cover>0:
         edge=V.xy((HOOK[0]-CHAIR_WIDTH-10,-190))[0]+665*(1-cover)
         x=max(-200,min(1500,edge))
-        d.polygon([(x,785),(1120,733),(1120,1815),(x+73,1742)],'#191919')
-        d.line((x,785,1120,733),'#888683',5)
-        d.line((x+3,789,x+73,1742),'#494744',7)
+        y=763-144*E((i-14)/24)
+        d.polygon([(x,y),(1120,y-45),(1120,1815),(x+73,1742)],'#191919')
+        d.line((x,y,1120,y-45),'#888683',5)
+        d.line((x+3,y+4,x+73,1742),'#494744',7)
+    h.paint(V)
+    medal(V,i)
+    if i<=190:
+        ball(V,h.hand(),12,W)
     if i>=195:
         shade=E((i-194)/7)
-        mark(d,'FOR THE ONE WHO STAYED.',342,warm(110+128*shade),41)
+        mark(d,'FOR THE ONE WHO STAYED.',323,warm(110+128*shade),42)
 
 
 def image(k,i):
