@@ -173,8 +173,9 @@ def compass(d,i):
         attempt=E((i-92)/18)
         # A wooden straightedge extends the push without hiding the magnet.
         tip=magnet_motion(min(i,122))+v(-8,34)
-        tip=grip+v(446,-76)*(1-attempt)+attempt*(tip-grip)
-        tip+=v(-73,34)*E((i-130)/17)
+        direction=mix(-.46,atan2(*(tip-grip)[::-1]),attempt)+.57*E((i-130)/17)
+        length=hypot(*(MAGNET+v(-8,34)-map_pose(110).hand()))
+        tip=grip+unit(direction)*length
         tube(V,[grip,tip],7,'#b1a48b')
         tube(V,[grip+v(0,-3),tip+v(0,-3)],1,'#eee1c4')
     if 10<i<61 or 92<=i<=147:
@@ -197,22 +198,43 @@ def fold_state(i):
     center=fold_pose(18).hand()+v(53,0)
     center[1]=0
     first_contact=center+v(0,52)
-    park=center+v(-239,307)
+    park=center+v(-157,65)
     final_contact=center+v(0,-43)
     if i<=18:
         block=fold_pose(i).hand()+v(53,25)
     elif i<=61:
         p=E((i-30)/31)
-        block=first_contact*(1-p)+park*p-v(0,sin(pi*p)*185)
+        block=first_contact*(1-p)+park*p+v(0,sin(pi*p)*25)
     elif i<109:
         block=park
     else:
         p=E((i-109)/37)
-        block=park*(1-p)+final_contact*p-v(0,sin(pi*p)*144)
+        block=park*(1-p)+final_contact*p+v(0,sin(pi*p)*18)
     if i==18:
         block[1]=52
     return shape,center,block
 
+
+
+def fold_contact(i):
+    h=fold_pose(i)
+    _,_,block=fold_state(i)
+    grip=pulse(i,24,30,64)+pulse(i,103,109,154)
+    if not grip:
+        return h
+    hold=pulse(i,24,30,32)+E((i-30)/2)-E((i-60)/4)
+    if i>=103:
+        hold=E((i-103)/6)-E((i-146)/8)
+    target=h.hand()*(1-hold)+(block+v(-55,-25))*hold
+    offset=(target-h.world(h.shoulder))/h.scale
+    r=hypot(*offset)
+    if r>107.8:
+        offset*=107.8/r
+        r=107.8
+    bearing=atan2(offset[0],offset[1])
+    delta=acos(r/108)
+    h.arms=(h.arms[0],hero.arm(h.shoulder,degrees(bearing-delta),degrees(bearing+delta)))
+    return h
 
 def fold(d,i):
     q=E((i-47)/34)-E((i-103)/43)
@@ -246,16 +268,19 @@ def fold(d,i):
         tube(V,front,1.6,'#76766f')
     start=sheet(a+26,0)+v(0,-2)
     tube(V,[start,start+v(25,0)],5,'#50504d')
+    # The side tray supports the block while both hands make the folds.
+    V.rectangle((a-43,65,a+111,78),'#464644')
+    tube(V,[v(a-43,65),v(a+111,65)],4,'#90908b')
+    tube(V,[v(a+35,71),v(a+41,133),v(a+4,153)],5,'#61615e')
     mid=block
-    if True:
-        shadow(V,v(mid[0]+13,max(13,block[1]+20)),63)
-        # Keep the same isometric steel block and stamped corner in both trials.
-        x,y=mid
-        poly(V,[(x-55,y-70),(x+53,y-70),(x+91,y-96),(x-16,y-96)],'#a8a9aa')
-        poly(V,[(x+53,y-70),(x+91,y-96),(x+91,y-23),(x+53,y)],'#454748')
-        V.rectangle((x-55,y-70,x+53,y),'#777877')
-        V.rectangle((x-49,y-63,x+46,y-4),'#67686a')
-        V.line((x-46,y-58,x-27,y-58),'#d9d9d7',3)
+    shadow(V,v(mid[0]+13,max(13,block[1]+20)),63)
+    x,y=mid
+    poly(V,[(x-55,y-70),(x+53,y-70),(x+91,y-96),(x-16,y-96)],'#a8a9aa')
+    poly(V,[(x+53,y-70),(x+91,y-96),(x+91,y-23),(x+53,y)],'#454748')
+    V.rectangle((x-55,y-70,x+53,y),'#777877')
+    V.rectangle((x-49,y-63,x+46,y-4),'#67686a')
+    V.line((x-46,y-58,x-27,y-58),'#d9d9d7',3)
+    h=fold_contact(i)
     h.paint(V)
     if i>=157:
         mark(d,'CHANGE THE SHAPE.',315)
@@ -576,15 +601,19 @@ def tribute(d,i):
     V.line((TRACK_MARK,-25,TRACK_MARK-86,485),'#a5a29a',9)
     pan=E((i-65)/56)
     # Podium steps stay on the same side of the track during the whole shot.
-    X=-1415; Y=41
+    X=-850; Y=41
     for j in range(3):
         left=X+j*242
         top=Y+61*abs(j-1)-214
         poly(V,[(left,top),(left+241,top),(left+299,top-41),(left+58,top-41)],'#777473')
         V.rectangle((left,top,left+241,Y),'#363535')
         V.line((left,top+4,left+241,top+4),'#b4b1aa',3)
-    label(V,-1049,-103,'1','#a8a097',52)
+    label(V,X+362,-103,'1','#a8a097',52)
     railing(d,V,-630,975,-255,52)
+    for j in range(13,0,-1):
+        r=j/13
+        level=34+30*scale_down*(1-r)
+        oval(V,v(24,3),45+268*r,12+38*r,warm(level*1.16))
     shadow(V,v(-81,1),107)
     shadow(V,CHAIR_FOOT+v(34,1),105)
     old_chair(V)
@@ -595,9 +624,9 @@ def tribute(d,i):
         edge=V.xy((HOOK[0]-CHAIR_WIDTH-10,-190))[0]+665*(1-cover)
         x=max(-200,min(1500,edge))
         y=763-144*E((i-14)/24)
-        d.polygon([(x,y),(1120,y-45),(1120,1815),(x+73,1742)],'#191919')
+        d.polygon([(x,y),(1120,y-45),(1120,1923),(x+73,1923)],'#191919')
         d.line((x,y,1120,y-45),'#888683',5)
-        d.line((x+3,y+4,x+73,1742),'#494744',7)
+        d.line((x+3,y+4,x+73,1923),'#494744',7)
     h.paint(V)
     medal(V,i)
     if i<=190:
@@ -619,7 +648,7 @@ def image(k,i):
 def qa():
     duration=int(subprocess.check_output(['ffprobe','-v','error','-show_entries','stream=duration_ts','-of','csv=p=0','full.flac']))
     assert duration==bounds[-1]*1470
-    for make,n in [(map_pose,203),(fold_pose,197),(shutter_pose,209),(first_pose,171),(observer,171),(award_pose,234)]:
+    for make,n in [(map_pose,203),(fold_contact,197),(shutter_pose,209),(first_pose,171),(observer,171),(award_pose,234)]:
         first=make(0)
         for i in range(n):
             pose=make(i)
@@ -638,6 +667,8 @@ def qa():
         assert abs(hypot(*(medal_position(i)-medal_anchor(i)))-117)<1e-6
     assert hypot(*(magnet_motion(144)-DIAL))>hypot(*(magnet_motion(109)-DIAL))+150
     assert abs(sin(compass_tip_angle(180)-atan2(*(STAR-DIAL)[::-1])))<.02
+    for i in [32,47,58,112,126,144]:
+        assert hypot(*(fold_contact(i).hand()-(fold_state(i)[2]+v(-55,-25))))<2
     for i in [18,146,157]:
         sh,p,b=fold_state(i)
         assert abs(b[0]-p[0])<16
