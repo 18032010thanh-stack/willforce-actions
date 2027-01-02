@@ -24,3 +24,11 @@ Chủ kênh đánh giá EP03 đã đạt và yêu cầu dùng cách viết kế 
 - QA [1341d2049ec06654fb60f52bb945bd1807b24f38](https://github.com/18032010thanh-stack/willforce-actions/tree/1341d2049ec06654fb60f52bb945bd1807b24f38)
 - Xuất [f13a5aef72a44e08fde08cda783405992571aedd](https://github.com/18032010thanh-stack/willforce-actions/actions/runs/53149818344)
 - [MP4 540p](https://raw.githubusercontent.com/18032010thanh-stack/willforce-actions/acdb27e040f05fe6802d9b577b1c7f172352ec1e/EP03-540.mp4)
+
+## EP04 v1 • The Last Stitch
+
+Chủ kênh đã duyệt bản 540 × 960. Tập gồm năm cảnh theo thứ tự sắt vụn ghép thành chim khi đổi góc nhìn, bàn xoay gốm tìm lại tâm, hạt cát gom thành hình khi tấm rung, người vẽ nghỉ qua đêm rồi trở lại đúng trang và mũi khâu đổi đường giọt mưa trước khi lộ mái che cả quảng trường. Cảnh kết cho thấy bàn tay dưới mái hạ xuống trước cú mở ra toàn cảnh.
+
+- [QA 360p](https://github.com/18032010thanh-stack/willforce-actions/actions/runs/53173571663) · `02d280d9dfd809638f76f3c36943c95494189798`
+- [Xuất 540p](https://github.com/18032010thanh-stack/willforce-actions/actions/runs/53173812075) · `b4a67b5dbb07eb33abb9dbaf710a8be6454d62c7`
+- [MP4 đã duyệt](https://raw.githubusercontent.com/18032010thanh-stack/willforce-actions/3505913d77e7f894fb6b8ac9c07940a866c12e65/EP04-540.mp4) · `3505913d77e7f894fb6b8ac9c07940a866c12e65`
