@@ -1,0 +1,87 @@
+name: Render TOI demo clip
+on:
+  push:
+    branches:
+      - render/toi-demo-10s
+    paths:
+      - .github/workflows/render-toi-demo.yml
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out runner repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check out public demo source
+        uses: actions/checkout@v4
+        with:
+          repository: waghmodedevidas121-cloud/pro-3d-cartoon-studio
+          ref: main
+          path: source
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install render dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python -m pip install --upgrade pip
+          python -m pip install pillow playwright
+          python -m playwright install --with-deps chromium
+          npm install --prefix source/engine --no-audit --no-fund
+          python3 source/engine/sounds/generate_sfx.py
+          echo "CHROME_PATH=$(python -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()')" >> "$GITHUB_ENV"
+      - name: QA before render
+        working-directory: source/engine
+        run: |
+          node cartoon.mjs audit clips/demo_10s.js
+          node cartoon.mjs determinism clips/demo_10s.js
+          node cartoon.mjs stills clips/demo_10s.js
+      - name: Render 10-second demo
+        working-directory: source/engine
+        run: node cartoon.mjs render clips/demo_10s.js
+      - name: Save MP4 for publish job
+        uses: actions/upload-artifact@v4
+        with:
+          name: toi-demo-mp4
+          path: source/engine/out/demo_10s_720p_24fps.mp4
+          if-no-files-found: error
+          retention-days: 1
+      - name: Save QA contact sheet
+        uses: actions/upload-artifact@v4
+        with:
+          name: toi-demo-contact-sheet
+          path: source/engine/out/demo_10s_contact_sheet.png
+          if-no-files-found: error
+          retention-days: 1
+
+  publish-mp4:
+    needs: render
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out render branch
+        uses: actions/checkout@v4
+        with:
+          ref: render/toi-demo-10s
+      - name: Download rendered MP4
+        uses: actions/download-artifact@v4
+        with:
+          name: toi-demo-mp4
+          path: renders
+      - name: Commit direct MP4
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add renders/demo_10s_720p_24fps.mp4
+          git commit -m "Add rendered TOI demo MP4"
+          git push origin HEAD:render/toi-demo-10s
